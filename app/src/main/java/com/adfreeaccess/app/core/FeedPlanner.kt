@@ -61,6 +61,10 @@ object FeedPlanner {
     const val MAX_AD_SCREENS = 1.6f
     /** Skip once the ad reaches the upper part of the list. */
     const val SKIP_ZONE_FRACTION = 0.55f
+    /** An ad smaller than this share of the list stays covered until it is near the top. */
+    const val SMALL_AD_FRACTION = 0.3f
+    /** Where a small ad is skipped. */
+    const val SMALL_AD_SKIP_ZONE_FRACTION = 0.25f
     /** Ignore ads that only peek in at the edge. */
     const val MIN_VISIBLE_FRACTION = 0.12f
     /** When the end of the ad is not visible, scroll this share of a screen at a time. */
@@ -167,8 +171,13 @@ object FeedPlanner {
         if (size <= 0) return false
         val visible = visibleSize(group, viewportStart, viewportEnd)
         if (horizontal) return visible >= size * 0.5f
-        if (visible < size * MIN_VISIBLE_FRACTION) return false
-        return max(group.start, viewportStart) <= viewportStart + size * SKIP_ZONE_FRACTION
+        val small = group.end - group.start < size * SMALL_AD_FRACTION
+        if (!small && visible < size * MIN_VISIBLE_FRACTION) return false
+        // A small ad is already hidden well by its cover; moving the feed for it is only worth it
+        // once it reaches the top, where the next posts would otherwise be pushed down.
+        val zone = if (small) SMALL_AD_SKIP_ZONE_FRACTION else SKIP_ZONE_FRACTION
+        if (small && visible < (group.end - group.start) * 0.5f) return false
+        return max(group.start, viewportStart) <= viewportStart + size * zone
     }
 
     /** How far the content must move up so the post after the ad starts at the top of the list. */

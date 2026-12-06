@@ -51,6 +51,16 @@ internal class GestureHelper(
         return SWIPE_MS
     }
 
+    /** A quick flick up, like moving to the next full-screen video (Shorts, Reels). */
+    fun flickUp(x: Float, fromY: Float, toY: Float, done: (Result) -> Unit): Long {
+        val path = Path().apply {
+            moveTo(x, fromY)
+            lineTo(x, toY)
+        }
+        dispatch(GestureDescription.Builder().addStroke(StrokeDescription(path, 0, FLICK_MS)).build(), done)
+        return FLICK_MS
+    }
+
     /** A single tap. */
     fun tap(x: Float, y: Float, done: (Result) -> Unit): Long {
         val path = Path().apply { moveTo(x, y) }
@@ -76,6 +86,7 @@ internal class GestureHelper(
     companion object {
         const val HOLD_MS = 150L
         const val SWIPE_MS = 200L
+        const val FLICK_MS = 160L
         const val TAP_MS = 50L
 
         private fun moveTime(distancePx: Float, density: Float): Long =

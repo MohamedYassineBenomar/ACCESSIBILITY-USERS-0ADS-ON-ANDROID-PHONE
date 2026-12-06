@@ -18,8 +18,23 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
 
-/** Where to put one grey box, and what tapping it does. */
-internal data class CoverSpec(val rect: Rect, val closeInsteadOfSkip: Boolean)
+/** What a box says. */
+internal enum class CoverStyle { FEED, VIDEO, VIDEO_MUTED }
+
+/**
+ * Where to put one grey box.
+ *
+ * [area] is the whole ad at the time the screen was read; it may reach outside the list.
+ * The box is drawn over the part of [area] that is inside [clip]. When [followsScroll] is
+ * set, the box moves with the list as soon as Android reports a scroll, before the next
+ * full look at the screen.
+ */
+internal data class CoverSpec(
+    val area: Rect,
+    val clip: Rect,
+    val followsScroll: Boolean,
+    val style: CoverStyle
+)
 
 /**
  * Grey boxes drawn over ads. They use the accessibility overlay window type, which an
@@ -37,42 +52,84 @@ internal class AdCoverOverlay(
         fun onCoverSwipedDown(index: Int)
     }
 
-    private class Entry(val view: CoverView, var spec: CoverSpec)
+    private class Entry(val view: CoverView, var spec: CoverSpec, var offset: Int, var shown: Rect?)
 
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private val entries = ArrayList<Entry>()
     private val density get() = service.resources.displayMetrics.density
+    private var touchable = true
 
     val isShowing: Boolean get() = entries.isNotEmpty()
 
-    fun show(specs: List<CoverSpec>) {
+    /**
+     * Shows exactly these boxes. [scrolledSince] is how far the lists moved (from scroll
+     * events) after the screen was read, so the boxes start at the right place.
+     */
+    fun show(specs: List<CoverSpec>, scrolledSince: Int, touchable: Boolean) {
+        val touchChanged = this.touchable != touchable
+        this.touchable = touchable
         while (entries.size > specs.size) remove(entries.removeAt(entries.size - 1))
         for ((index, spec) in specs.withIndex()) {
+            val offset = if (spec.followsScroll) scrolledSince else 0
             val existing = entries.getOrNull(index)
             if (existing == null) {
                 val view = CoverView(service, index)
                 view.bind(spec)
+                val rect = visibleRect(spec, offset)
                 try {
-                    windowManager.addView(view, params(spec.rect))
-                    entries += Entry(view, spec)
+                    windowManager.addView(view, if (rect == null) parked() else params(rect, touchable))
+                    view.visibility = if (rect == null) View.GONE else View.VISIBLE
+                    entries += Entry(view, spec, offset, rect)
                 } catch (e: RuntimeException) {
                     return
                 }
-            } else if (existing.spec != spec) {
-                existing.view.bind(spec)
-                try {
-                    windowManager.updateViewLayout(existing.view, params(spec.rect))
-                    existing.spec = spec
-                } catch (e: RuntimeException) {
-                    // The window went away; it will be created again next time.
-                }
+            } else {
+                if (existing.spec.style != spec.style) existing.view.bind(spec)
+                existing.spec = spec
+                existing.offset = offset
+                place(existing, force = touchChanged)
             }
+        }
+    }
+
+    /** Lets touches through the boxes (while the app moves the feed itself) or not. */
+    fun setTouchable(value: Boolean) {
+        if (touchable == value) return
+        touchable = value
+        for (entry in entries) place(entry, force = true)
+    }
+
+    /** The lists moved by [dy] pixels (negative: content moved up). */
+    fun moveBy(dy: Int) {
+        for (entry in entries) {
+            if (!entry.spec.followsScroll) continue
+            entry.offset += dy
+            place(entry, force = false)
         }
     }
 
     fun hideAll() {
         entries.forEach(::remove)
         entries.clear()
+    }
+
+    private fun place(entry: Entry, force: Boolean) {
+        val rect = visibleRect(entry.spec, entry.offset)
+        if (!force && rect == entry.shown) return
+        try {
+            // A hidden box is parked as a tiny window that lets every touch through.
+            windowManager.updateViewLayout(entry.view, if (rect == null) parked() else params(rect, touchable))
+            entry.view.visibility = if (rect == null) View.GONE else View.VISIBLE
+            entry.shown = rect
+        } catch (e: RuntimeException) {
+            // The window went away; it will be created again next time.
+        }
+    }
+
+    private fun visibleRect(spec: CoverSpec, offset: Int): Rect? {
+        val r = Rect(spec.area)
+        r.offset(0, offset)
+        return if (r.intersect(spec.clip) && r.height() >= MIN_SIZE_PX && r.width() >= MIN_SIZE_PX) r else null
     }
 
     private fun remove(entry: Entry) {
@@ -83,13 +140,17 @@ internal class AdCoverOverlay(
         }
     }
 
+    private fun parked() = params(Rect(0, 0, 1, 1), touchable = false)
+
     @SuppressLint("RtlHardcoded")
-    private fun params(r: Rect) = WindowManager.LayoutParams(
+    private fun params(r: Rect, touchable: Boolean) = WindowManager.LayoutParams(
         r.width(), r.height(), r.left, r.top,
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            // While the app moves the feed itself, the boxes let its finger through to the list.
+            (if (touchable) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
         PixelFormat.TRANSLUCENT
     ).apply {
         // Screen coordinates are always measured from the left, also in right-to-left languages.
@@ -105,28 +166,29 @@ internal class AdCoverOverlay(
 
     private inner class CoverView(context: Context, private val index: Int) : FrameLayout(context) {
         private val title = TextView(context)
-        private val hint = TextView(context)
+        private val detail = TextView(context)
         private var downX = 0f
         private var downY = 0f
 
         init {
+            id = R.id.ad_cover
             background = GradientDrawable().apply {
+                // Square corners, so no part of the ad shows at the edges.
                 setColor(0xFF202124.toInt())
-                cornerRadius = 12 * density
                 setStroke((2 * density).toInt(), 0xFF8E918F.toInt())
             }
             title.setTextColor(0xFFFFFFFF.toInt())
             title.typeface = Typeface.DEFAULT_BOLD
             title.gravity = Gravity.CENTER
-            hint.setTextColor(0xFFE8EAED.toInt())
-            hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            hint.gravity = Gravity.CENTER
+            detail.setTextColor(0xFFE8EAED.toInt())
+            detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            detail.gravity = Gravity.CENTER
             val column = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 addView(title)
-                addView(hint)
+                addView(detail)
             }
             addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
             isClickable = true
@@ -135,13 +197,14 @@ internal class AdCoverOverlay(
         }
 
         fun bind(spec: CoverSpec) {
-            val small = spec.rect.height() < 96 * density
+            val small = spec.area.height() < 96 * density
             title.text = service.getString(R.string.cover_title)
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (small) 16f else 22f)
-            hint.text = service.getString(if (spec.closeInsteadOfSkip) R.string.cover_hint_close else R.string.cover_hint)
-            hint.visibility = if (small) View.GONE else View.VISIBLE
+            val muted = spec.style == CoverStyle.VIDEO_MUTED
+            detail.text = if (muted) service.getString(R.string.cover_sound_off) else ""
+            detail.visibility = if (muted && !small) View.VISIBLE else View.GONE
             contentDescription = service.getString(
-                if (spec.closeInsteadOfSkip) R.string.cover_desc_close else R.string.cover_desc
+                if (muted) R.string.cover_desc_video_muted else R.string.cover_desc
             )
         }
 
@@ -171,5 +234,9 @@ internal class AdCoverOverlay(
             super.performClick()
             return true
         }
+    }
+
+    private companion object {
+        const val MIN_SIZE_PX = 8
     }
 }

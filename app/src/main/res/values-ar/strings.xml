@@ -4,11 +4,11 @@
     <string name="subtitle">تصفّح مواقع التواصل الاجتماعي بدون إعلانات. أزرار كبيرة وكلمات بسيطة، للجميع.</string>
 
     <string name="service_label">AdFree Access</string>
-    <string name="service_summary">يتخطّى الإعلانات أو يغطّيها في إنستغرام وفيسبوك وتيك توك ويوتيوب وغيرها.</string>
-    <string name="service_description">يجد المنشورات المكتوب عليها «مُموَّل» أو «إعلان» في تطبيقات التواصل التي تختارها، ثم يتخطّاها أو يغطّيها بمربّع رمادي، لتتصفّح بدون إعلانات. لا ينظر إلا إلى التطبيقات التي فعّلتها في AdFree Access. لا يُحفظ أو يُرسل أي شيء: هذا التطبيق لا يملك اتصالاً بالإنترنت.</string>
+    <string name="service_summary">يزيل الإعلانات في يوتيوب وإنستغرام وفيسبوك وتيك توك وغيرها: المنشورات المموّلة وإعلانات الفيديو والنوافذ المنبثقة.</string>
+    <string name="service_description">يجد الإعلانات في تطبيقات التواصل التي تختارها ويزيلها وحده: المنشورات المكتوب عليها «مُموَّل» أو «إعلان» تُغطّى فوراً ثم تُتخطّى، وإعلانات فيديو يوتيوب تُخفى ويُكتم صوتها ويُضغط «تخطي الإعلان» بدلاً منك، وتُغلق نوافذ YouTube Premium. لا ينظر إلا إلى التطبيقات التي فعّلتها في AdFree Access. لا يُحفظ أو يُرسل أي شيء: هذا التطبيق لا يملك اتصالاً بالإنترنت.</string>
 
     <string name="status_on_title">✓ تتم إزالة الإعلانات</string>
-    <string name="status_on_detail">افتح إنستغرام أو فيسبوك أو تيك توك أو تطبيقاً آخر من القائمة. تُزال الإعلانات أثناء التمرير.</string>
+    <string name="status_on_detail">افتح يوتيوب أو إنستغرام أو فيسبوك أو تيك توك أو تطبيقاً آخر من القائمة. تُزال الإعلانات وحدها أثناء التمرير والمشاهدة.</string>
     <string name="status_paused_title">متوقّف مؤقتاً</string>
     <string name="status_paused_detail">إزالة الإعلانات متوقّفة مؤقتاً. شغّل المفتاح في الأسفل للمتابعة.</string>
     <string name="status_off_title">غير مفعّل بعد</string>
@@ -25,8 +25,8 @@
     <string name="btn_demo">جرّبه على صفحة تدريب</string>
 
     <string name="mode_title">كيف تُزال الإعلانات؟</string>
-    <string name="mode_skip">تخطّيها\nتتحرّك الصفحة تلقائياً لتتجاوز كل إعلان.</string>
-    <string name="mode_cover">تغطيتها\nمربّع رمادي يخفي كل إعلان. لا شيء يتحرّك وحده.</string>
+    <string name="mode_skip">تخطّيها (مُستحسن)\nيُغطّى كل إعلان فوراً، ثم تتحرّك الصفحة لتتجاوزه.</string>
+    <string name="mode_cover">تغطيتها فقط\nمربّع رمادي يخفي كل إعلان. لا شيء يتحرّك وحده.</string>
 
     <string name="apps_title">إزالة الإعلانات في هذه التطبيقات</string>
     <string name="app_not_installed">%1$s (غير مثبّت)</string>
@@ -34,7 +34,7 @@
     <string name="options_title">خيارات</string>
     <string name="opt_announce">إظهار رسالة قصيرة «تم تخطّي إعلان» (يقرأها TalkBack بصوت عالٍ)</string>
     <string name="opt_vibrate">الاهتزاز عند إزالة إعلان</string>
-    <string name="opt_video">الضغط على «تخطي الإعلان» في فيديوهات يوتيوب بدلاً منّي</string>
+    <string name="opt_video">الضغط على «تخطي الإعلان» في يوتيوب فور ظهوره</string>
     <string name="opt_paid">إزالة منشورات «شراكة مدفوعة» أيضاً</string>
     <string name="opt_large_text">نص كبير جداً في هذا التطبيق</string>
 
@@ -48,18 +48,11 @@
     <string name="version">الإصدار %1$s</string>
     <string name="open_settings_failed">تعذّر فتح الإعدادات. يُرجى فتح الإعدادات ثم «سهولة الاستخدام» بنفسك.</string>
 
-    <string name="disclosure_title">قبل التفعيل</string>
-    <string name="disclosure_body">يستخدم AdFree Access إذن «سهولة الاستخدام» في أندرويد. بفضله يرى التطبيق ما يظهر على شاشة التطبيقات التي تختارها (مثل إنستغرام)، ليجد المنشورات المكتوب عليها «مُموَّل» ويتخطّاها أو يغطّيها. ويمكنه أيضاً التمرير بدلاً منك.\n\n• لا ينظر إلا إلى التطبيقات التي فعّلتها.\n• لا يجمع أو يحفظ أو يرسل أي بيانات شخصية.\n• لا يملك اتصالاً بالإنترنت.\n\nفي الشاشة التالية، ابحث عن «AdFree Access» وشغّله ثم اضغط «سماح».</string>
-    <string name="disclosure_ok">متابعة</string>
-    <string name="disclosure_cancel">ليس الآن</string>
 
     <string name="toast_ad_skipped">تم تخطّي إعلان</string>
     <string name="toast_video_ad_skipped">تم تخطّي إعلان فيديو</string>
-    <string name="cover_title">إعلان مخفي</string>
-    <string name="cover_hint">اضغط للتخطّي</string>
-    <string name="cover_desc">إعلان مخفي. انقر مرّتين لتخطّيه.</string>
-    <string name="cover_hint_close">اضغط للإغلاق</string>
-    <string name="cover_desc_close">إعلان مخفي. انقر مرّتين لإغلاقه.</string>
+    <string name="cover_title">تمت إزالة الإعلان</string>
+    <string name="cover_desc">تمت إزالة الإعلان</string>
 
     <string name="tile_label">إزالة الإعلانات</string>
     <string name="tile_on">مفعّل</string>
@@ -67,11 +60,23 @@
     <string name="tile_setup">اضغط للإعداد</string>
 
     <string name="demo_title">صفحة تدريب</string>
-    <string name="demo_intro">صفحة منشورات تجريبية. مرّر للأسفل ببطء. المنشورات المكتوب عليها «مُموَّل» هي إعلانات: يجب أن تُتخطّى أو تُغطّى.</string>
+    <string name="demo_intro">صفحة منشورات تجريبية. يبدأ الفيديو في الأعلى بإعلان، والمنشورات المكتوب عليها «مُموَّل» هي إعلانات. يجب أن تختفي كلها وحدها. مرّر للأسفل ببطء.</string>
     <string name="demo_service_off">إزالة الإعلانات غير مفعّلة بعد. ارجع واضغط «تفعيل إزالة الإعلانات» أولاً.</string>
     <string name="demo_sponsored">مُموَّل</string>
     <string name="demo_post_number">منشور %1$d</string>
     <string name="demo_post_caption">منشور لطيف من %1$s.</string>
     <string name="demo_ad_photo" formatted="false">اشترِ الآن!\nخصم 50%</string>
     <string name="demo_ad_caption">عرض محدود! أحذية بنصف السعر، اليوم فقط!</string>
+    <string name="setup_why">يطلب أندرويد إذن «سهولة الاستخدام». يستخدمه AdFree Access فقط لإيجاد الإعلانات وإزالتها في التطبيقات التي تختارها. لا يحفظ شيئاً ولا يملك اتصالاً بالإنترنت.</string>
+    <string name="opt_video_hide">إخفاء إعلانات فيديو يوتيوب وكتم صوتها حتى تنتهي</string>
+    <string name="opt_premium">إغلاق نوافذ YouTube Premium</string>
+    <string name="toast_popup_closed">تم إغلاق النافذة</string>
+    <string name="cover_sound_off">الصوت مكتوم حتى ينتهي الإعلان</string>
+    <string name="cover_desc_video_muted">تمت إزالة إعلان الفيديو. الصوت مكتوم حتى ينتهي.</string>
+    <string name="demo_video_ad">إعلان صاخب!\nاشترِ الآن</string>
+    <string name="demo_ad_badge">إعلان · %1$s</string>
+    <string name="demo_ad_notice">سيتم تشغيل الفيديو بعد الإعلان</string>
+    <string name="demo_skip_ad">تخطي الإعلان</string>
+    <string name="demo_video_playing">▶ الفيديو قيد التشغيل</string>
+    <string name="demo_watch_again">شاهد الفيديو مرة أخرى</string>
 </resources>

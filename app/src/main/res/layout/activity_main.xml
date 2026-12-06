@@ -73,6 +73,13 @@
                     android:text="@string/setup_steps" />
 
                 <TextView
+                    style="@style/BodyText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/setup_why" />
+
+                <TextView
                     android:id="@+id/restricted_help"
                     style="@style/BodyText"
                     android:layout_width="match_parent"
@@ -212,6 +219,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/opt_video" />
+
+        <Switch
+            android:id="@+id/switch_video_hide"
+            style="@style/BigSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/opt_video_hide" />
+
+        <Switch
+            android:id="@+id/switch_premium"
+            style="@style/BigSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/opt_premium" />
 
         <Switch
             android:id="@+id/switch_paid"

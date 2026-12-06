@@ -4,11 +4,11 @@
     <string name="subtitle">Parcourez les réseaux sociaux sans publicités. Grands boutons, mots simples, pour tout le monde.</string>
 
     <string name="service_label">AdFree Access</string>
-    <string name="service_summary">Passe ou masque les publicités dans Instagram, Facebook, TikTok, YouTube et plus.</string>
-    <string name="service_description">Trouve les publications marquées « Sponsorisé » ou « Publicité » dans les réseaux sociaux que vous choisissez, puis les fait défiler ou les cache avec un cadre gris. Elle ne regarde que les applications activées dans AdFree Access. Rien n’est enregistré ni envoyé : cette application n’a pas accès à Internet.</string>
+    <string name="service_summary">Retire les publicités dans YouTube, Instagram, Facebook, TikTok et plus : publications sponsorisées, annonces vidéo et fenêtres.</string>
+    <string name="service_description">Trouve les publicités dans les réseaux sociaux que vous choisissez et les retire toute seule : les publications marquées « Sponsorisé » ou « Publicité » sont cachées tout de suite puis passées, les annonces vidéo de YouTube sont cachées et rendues muettes et « Ignorer l’annonce » est touché pour vous, et les fenêtres YouTube Premium sont fermées. Elle ne regarde que les applications activées dans AdFree Access. Rien n’est enregistré ni envoyé : cette application n’a pas accès à Internet.</string>
 
     <string name="status_on_title">✓ Les publicités sont retirées</string>
-    <string name="status_on_detail">Ouvrez Instagram, Facebook, TikTok ou une autre application ci-dessous. Les publicités sont retirées pendant que vous défilez.</string>
+    <string name="status_on_detail">Ouvrez YouTube, Instagram, Facebook, TikTok ou une autre application ci-dessous. Les publicités sont retirées toutes seules pendant que vous défilez et regardez.</string>
     <string name="status_paused_title">En pause</string>
     <string name="status_paused_detail">Le retrait des publicités est en pause. Activez l’interrupteur ci-dessous pour reprendre.</string>
     <string name="status_off_title">Pas encore activé</string>
@@ -25,8 +25,8 @@
     <string name="btn_demo">Essayer sur un fil d’entraînement</string>
 
     <string name="mode_title">Comment retirer les publicités ?</string>
-    <string name="mode_skip">Les passer\nLe fil défile au-delà de chaque publicité pour vous.</string>
-    <string name="mode_cover">Les cacher\nUn cadre gris cache chaque publicité. Rien ne bouge tout seul.</string>
+    <string name="mode_skip">Les passer (conseillé)\nChaque publicité est cachée tout de suite, puis le fil défile au-delà.</string>
+    <string name="mode_cover">Seulement les cacher\nUn cadre gris cache chaque publicité. Rien ne bouge tout seul.</string>
 
     <string name="apps_title">Retirer les publicités dans ces applications</string>
     <string name="app_not_installed">%1$s (non installée)</string>
@@ -34,7 +34,7 @@
     <string name="options_title">Options</string>
     <string name="opt_announce">Afficher un court message « Publicité passée » (lu à voix haute par TalkBack)</string>
     <string name="opt_vibrate">Vibrer quand une publicité est retirée</string>
-    <string name="opt_video">Appuyer sur « Ignorer l’annonce » dans YouTube à ma place</string>
+    <string name="opt_video">Toucher « Ignorer l’annonce » dans YouTube dès qu’il apparaît</string>
     <string name="opt_paid">Retirer aussi les « Partenariats rémunérés »</string>
     <string name="opt_large_text">Texte très grand dans cette application</string>
 
@@ -48,18 +48,11 @@
     <string name="version">Version %1$s</string>
     <string name="open_settings_failed">Impossible d’ouvrir les Paramètres. Ouvrez Paramètres, puis Accessibilité, vous-même.</string>
 
-    <string name="disclosure_title">Avant d’activer</string>
-    <string name="disclosure_body">AdFree Access utilise l’autorisation d’accessibilité d’Android. Grâce à elle, l’application voit ce qui est affiché dans les applications que vous choisissez (comme Instagram) pour trouver les publications marquées « Sponsorisé » et les passer ou les cacher. Elle peut aussi faire défiler pour vous.\n\n• Elle ne regarde que les applications activées.\n• Elle ne collecte, n’enregistre et n’envoie aucune donnée personnelle.\n• Elle n’a pas accès à Internet.\n\nSur l’écran suivant, trouvez « AdFree Access », activez-la et touchez « Autoriser ».</string>
-    <string name="disclosure_ok">Continuer</string>
-    <string name="disclosure_cancel">Plus tard</string>
 
     <string name="toast_ad_skipped">Publicité passée</string>
     <string name="toast_video_ad_skipped">Annonce vidéo ignorée</string>
-    <string name="cover_title">Publicité cachée</string>
-    <string name="cover_hint">Touchez pour passer</string>
-    <string name="cover_desc">Publicité cachée. Touchez deux fois pour la passer.</string>
-    <string name="cover_hint_close">Touchez pour fermer</string>
-    <string name="cover_desc_close">Publicité cachée. Touchez deux fois pour la fermer.</string>
+    <string name="cover_title">Publicité retirée</string>
+    <string name="cover_desc">Publicité retirée</string>
 
     <string name="tile_label">Retirer les pubs</string>
     <string name="tile_on">Activé</string>
@@ -67,11 +60,23 @@
     <string name="tile_setup">Touchez pour configurer</string>
 
     <string name="demo_title">Fil d’entraînement</string>
-    <string name="demo_intro">Un faux fil d’actualité. Faites défiler lentement. Les publications marquées « Sponsorisé » sont des publicités : elles doivent être passées ou cachées.</string>
+    <string name="demo_intro">Un faux fil d’actualité. La vidéo en haut commence par une annonce, et les publications marquées « Sponsorisé » sont des publicités. Elles doivent toutes disparaître seules. Faites défiler lentement.</string>
     <string name="demo_service_off">Le retrait des publicités n’est pas encore activé. Revenez en arrière et touchez « Activer le retrait des publicités ».</string>
     <string name="demo_sponsored">Sponsorisé</string>
     <string name="demo_post_number">Publication %1$d</string>
     <string name="demo_post_caption">Une gentille publication de %1$s.</string>
     <string name="demo_ad_photo" formatted="false">ACHETEZ !\n-50 %</string>
     <string name="demo_ad_caption">Offre limitée ! Baskets à moitié prix, aujourd’hui seulement !</string>
+    <string name="setup_why">Android demande l’autorisation d’accessibilité. AdFree Access l’utilise uniquement pour trouver et retirer les publicités dans les applications choisies. Elle n’enregistre rien et n’a pas accès à Internet.</string>
+    <string name="opt_video_hide">Cacher les annonces vidéo de YouTube et couper leur son jusqu’à la fin</string>
+    <string name="opt_premium">Fermer les fenêtres YouTube Premium</string>
+    <string name="toast_popup_closed">Fenêtre fermée</string>
+    <string name="cover_sound_off">Son coupé jusqu’à la fin de l’annonce</string>
+    <string name="cover_desc_video_muted">Annonce vidéo retirée. Le son est coupé jusqu’à la fin.</string>
+    <string name="demo_video_ad">PUB BRUYANTE !\nACHETEZ</string>
+    <string name="demo_ad_badge">Annonce · %1$s</string>
+    <string name="demo_ad_notice">La vidéo sera lue après l’annonce</string>
+    <string name="demo_skip_ad">Ignorer l’annonce</string>
+    <string name="demo_video_playing">▶ Votre vidéo est en cours</string>
+    <string name="demo_watch_again">Revoir la vidéo</string>
 </resources>

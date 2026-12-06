@@ -5,12 +5,12 @@
 
     <!-- Accessibility service, as shown in Android settings -->
     <string name="service_label">AdFree Access</string>
-    <string name="service_summary">Skips or covers ads in Instagram, Facebook, TikTok, YouTube and more.</string>
-    <string name="service_description">Finds posts marked “Sponsored” or “Ad” in the social media apps you choose, and scrolls past them or covers them with a grey box, so you can scroll without ads. It only looks at the apps you turned on in AdFree Access. Nothing is saved or sent anywhere: this app has no internet access.</string>
+    <string name="service_summary">Removes ads in YouTube, Instagram, Facebook, TikTok and more: sponsored posts, video ads and pop-ups.</string>
+    <string name="service_description">Finds ads in the social media apps you choose and removes them by itself: posts marked “Sponsored” or “Ad” are covered at once and scrolled past, YouTube video ads are hidden and muted and “Skip ad” is pressed for you, and YouTube Premium pop-ups are closed. It only looks at the apps you turned on in AdFree Access. Nothing is saved or sent anywhere: this app has no internet access.</string>
 
     <!-- Status -->
     <string name="status_on_title">✓ Ads are being removed</string>
-    <string name="status_on_detail">Open Instagram, Facebook, TikTok or another app below. Ads are removed while you scroll.</string>
+    <string name="status_on_detail">Open YouTube, Instagram, Facebook, TikTok or another app below. Ads are removed by themselves while you scroll and watch.</string>
     <string name="status_paused_title">Paused</string>
     <string name="status_paused_detail">Ad removal is paused. Turn on the switch below to start again.</string>
     <string name="status_off_title">Not turned on yet</string>
@@ -29,8 +29,8 @@
 
     <!-- Mode -->
     <string name="mode_title">How should ads be removed?</string>
-    <string name="mode_skip">Skip them\nThe feed scrolls past each ad for you.</string>
-    <string name="mode_cover">Cover them\nA grey box hides each ad. Nothing moves by itself.</string>
+    <string name="mode_skip">Skip them (recommended)\nEach ad is covered at once, then the feed scrolls past it.</string>
+    <string name="mode_cover">Only cover them\nA grey box hides each ad. Nothing moves by itself.</string>
 
     <!-- Apps -->
     <string name="apps_title">Remove ads in these apps</string>
@@ -40,7 +40,7 @@
     <string name="options_title">Options</string>
     <string name="opt_announce">Show a short “Ad skipped” message (TalkBack reads it aloud)</string>
     <string name="opt_vibrate">Vibrate when an ad is removed</string>
-    <string name="opt_video">Press “Skip ad” on YouTube videos for me</string>
+    <string name="opt_video">Press “Skip ad” on YouTube videos the moment it appears</string>
     <string name="opt_paid">Also remove “Paid partnership” posts</string>
     <string name="opt_large_text">Extra large text in this app</string>
 
@@ -56,20 +56,12 @@
     <string name="version">Version %1$s</string>
     <string name="open_settings_failed">Could not open Settings. Please open Settings, then Accessibility, yourself.</string>
 
-    <!-- Shown before opening Android's accessibility settings -->
-    <string name="disclosure_title">Before you turn it on</string>
-    <string name="disclosure_body">AdFree Access uses Android’s Accessibility permission. With it, the app can see what is on the screen of the apps you choose (like Instagram), so it can find posts marked “Sponsored” and skip or cover them. It can also scroll for you.\n\n• It only looks at the apps you turned on.\n• It does not collect, save or send any personal data.\n• It has no internet access.\n\nOn the next screen, find “AdFree Access”, turn it on and tap “Allow”.</string>
-    <string name="disclosure_ok">Continue</string>
-    <string name="disclosure_cancel">Not now</string>
 
     <!-- Messages while scrolling -->
     <string name="toast_ad_skipped">Ad skipped</string>
     <string name="toast_video_ad_skipped">Video ad skipped</string>
-    <string name="cover_title">Ad hidden</string>
-    <string name="cover_hint">Tap to skip</string>
-    <string name="cover_desc">Ad hidden. Double-tap to skip it.</string>
-    <string name="cover_hint_close">Tap to close</string>
-    <string name="cover_desc_close">Ad hidden. Double-tap to close it.</string>
+    <string name="cover_title">Ad removed</string>
+    <string name="cover_desc">Ad removed</string>
 
     <!-- Quick settings tile -->
     <string name="tile_label">Remove ads</string>
@@ -79,11 +71,23 @@
 
     <!-- Practice feed -->
     <string name="demo_title">Practice feed</string>
-    <string name="demo_intro">A pretend feed. Scroll down slowly. Posts marked “Sponsored” are ads: they should be skipped or covered.</string>
+    <string name="demo_intro">A pretend feed. The video at the top starts with an ad, and posts marked “Sponsored” are ads. They should all disappear by themselves. Scroll down slowly.</string>
     <string name="demo_service_off">Ad removal is not turned on yet. Go back and tap “Turn on ad removal” first.</string>
     <string name="demo_sponsored">Sponsored</string>
     <string name="demo_post_number">Post %1$d</string>
     <string name="demo_post_caption">A friendly post from %1$s.</string>
     <string name="demo_ad_photo" formatted="false">BUY NOW!\n50% OFF</string>
     <string name="demo_ad_caption">Limited offer! Sneakers at half price, today only!</string>
+    <string name="setup_why">Android asks for the Accessibility permission. AdFree Access uses it only to find and remove ads in the apps you choose. It saves nothing and has no internet access.</string>
+    <string name="opt_video_hide">Hide YouTube video ads and turn their sound off until they end</string>
+    <string name="opt_premium">Close YouTube Premium pop-ups</string>
+    <string name="toast_popup_closed">Pop-up closed</string>
+    <string name="cover_sound_off">Sound off until the ad ends</string>
+    <string name="cover_desc_video_muted">Video ad removed. Sound is off until it ends.</string>
+    <string name="demo_video_ad">LOUD AD!\nBUY NOW</string>
+    <string name="demo_ad_badge">Ad · %1$s</string>
+    <string name="demo_ad_notice">Video will play after ad</string>
+    <string name="demo_skip_ad">Skip ad</string>
+    <string name="demo_video_playing">▶ Your video is playing</string>
+    <string name="demo_watch_again">Watch the video again</string>
 </resources>

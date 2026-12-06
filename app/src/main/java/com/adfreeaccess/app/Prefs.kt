@@ -11,6 +11,8 @@ data class Config(
     val announce: Boolean,
     val vibrate: Boolean,
     val autoSkipVideoAds: Boolean,
+    val hideVideoAds: Boolean,
+    val closePremiumPopups: Boolean,
     val includePaidPartnership: Boolean,
     val customWords: List<String>,
     val enabledPackages: Set<String>
@@ -41,6 +43,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_VIDEO, true)
         set(value) = sp.edit().putBoolean(K_VIDEO, value).apply()
 
+    var hideVideoAds: Boolean
+        get() = sp.getBoolean(K_VIDEO_HIDE, true)
+        set(value) = sp.edit().putBoolean(K_VIDEO_HIDE, value).apply()
+
+    var closePremiumPopups: Boolean
+        get() = sp.getBoolean(K_PREMIUM, true)
+        set(value) = sp.edit().putBoolean(K_PREMIUM, value).apply()
+
     var includePaidPartnership: Boolean
         get() = sp.getBoolean(K_PAID, false)
         set(value) = sp.edit().putBoolean(K_PAID, value).apply()
@@ -64,6 +74,8 @@ class Prefs(context: Context) {
         announce = announce,
         vibrate = vibrate,
         autoSkipVideoAds = autoSkipVideoAds,
+        hideVideoAds = hideVideoAds,
+        closePremiumPopups = closePremiumPopups,
         includePaidPartnership = includePaidPartnership,
         customWords = customWordsRaw.split(',', '،', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() },
         enabledPackages = SupportedApps.ALL.filter { isAppEnabled(it) }.flatMap { it.packages }.toSet()
@@ -76,6 +88,8 @@ class Prefs(context: Context) {
         const val K_ANNOUNCE = "announce"
         const val K_VIBRATE = "vibrate"
         const val K_VIDEO = "auto_skip_video_ads"
+        const val K_VIDEO_HIDE = "hide_video_ads"
+        const val K_PREMIUM = "close_premium_popups"
         const val K_PAID = "include_paid_partnership"
         const val K_LARGE_TEXT = "extra_large_text"
         const val K_WORDS = "custom_words"

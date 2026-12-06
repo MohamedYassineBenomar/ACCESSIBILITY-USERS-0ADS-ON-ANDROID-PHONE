@@ -1,6 +1,5 @@
 package com.adfreeaccess.app
 
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -58,7 +57,7 @@ class MainActivity : BaseActivity() {
         statsTotal = findViewById(R.id.stats_total)
         appsContainer = findViewById(R.id.apps_container)
 
-        btnTurnOn.setOnClickListener { showDisclosure() }
+        btnTurnOn.setOnClickListener { openAccessibilitySettings() }
         findViewById<Button>(R.id.btn_app_info).setOnClickListener { openAppInfo() }
         findViewById<TextView>(R.id.restricted_help).visibility =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) View.VISIBLE else View.GONE
@@ -81,6 +80,8 @@ class MainActivity : BaseActivity() {
         bindSwitch(R.id.switch_announce, prefs.announce) { prefs.announce = it }
         bindSwitch(R.id.switch_vibrate, prefs.vibrate) { prefs.vibrate = it }
         bindSwitch(R.id.switch_video, prefs.autoSkipVideoAds) { prefs.autoSkipVideoAds = it }
+        bindSwitch(R.id.switch_video_hide, prefs.hideVideoAds) { prefs.hideVideoAds = it }
+        bindSwitch(R.id.switch_premium, prefs.closePremiumPopups) { prefs.closePremiumPopups = it }
         bindSwitch(R.id.switch_paid, prefs.includePaidPartnership) { prefs.includePaidPartnership = it }
         bindSwitch(R.id.switch_large_text, prefs.extraLargeText) {
             prefs.extraLargeText = it
@@ -194,16 +195,7 @@ class MainActivity : BaseActivity() {
         statsTotal.text = getString(R.string.stats_total, stats.total())
     }
 
-    /** Explains clearly what the permission is for before sending the user to Android's settings. */
-    private fun showDisclosure() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.disclosure_title)
-            .setMessage(R.string.disclosure_body)
-            .setPositiveButton(R.string.disclosure_ok) { _, _ -> openAccessibilitySettings() }
-            .setNegativeButton(R.string.disclosure_cancel, null)
-            .show()
-    }
-
+    /** Goes straight to Android's switch for this app. What the permission is for is explained on the card. */
     private fun openAccessibilitySettings() {
         // Try to open our own entry directly; fall back to the general accessibility list.
         val details = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")

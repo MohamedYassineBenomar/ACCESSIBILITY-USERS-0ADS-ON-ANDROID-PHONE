@@ -89,4 +89,37 @@ object AdLabels {
         "Salta", "Atla", "Пропустить", "Lewati", "Overslaan", "Pomiń", "スキップ", "跳过",
         "略過", "건너뛰기", "छोड़ें", "Bỏ qua", "ข้าม"
     )
+
+    /** Text a video player shows while an ad plays. A line that starts with one of these means "ad playing". */
+    val VIDEO_AD_NOTICES: List<String> = listOf(
+        "Video will play after ad", "Video will play after ads", "Your video will begin after the ad",
+        "Your video will play after the ad", "Ad will end in", "Ads will end in", "Visit advertiser",
+        "La vidéo sera lue après l’annonce", "La vidéo sera lue après l'annonce",
+        "La vidéo sera lue après les annonces", "La vidéo commencera après l’annonce",
+        "La vidéo commencera après l'annonce", "Visiter l’annonceur", "Visiter l'annonceur",
+        "سيتم تشغيل الفيديو بعد الإعلان", "سيتم تشغيل الفيديو بعد الإعلانات", "سيبدأ الفيديو بعد الإعلان",
+        "زيارة المعلن", "El vídeo se reproducirá después del anuncio", "El video se reproducirá después del anuncio",
+        "Visitar anunciante", "O vídeo será reproduzido após o anúncio", "Das Video wird nach der Werbung abgespielt",
+        "Il video verrà riprodotto dopo l'annuncio", "Video, reklamdan sonra oynatılacak",
+        "Видео начнется после рекламы", "Video akan diputar setelah iklan"
+    )
+
+    /** Words that link "1 of 2" in "Ad 1 of 2 · 0:15". */
+    val COUNT_WORDS: List<String> = listOf("of", "sur", "de", "von", "di", "из", "من", "/", "van", "z", "dari")
+
+    /** YouTube Premium advertising, as shown in pop-ups and banners. */
+    val PREMIUM_PROMOS: List<String> = listOf(
+        "YouTube Premium", "YouTube Music Premium", "يوتيوب بريميوم", "Try Premium", "Get Premium",
+        "Essayer Premium", "Obtenir Premium", "Ad-free with Premium", "Sans pub avec Premium"
+    )
+
+    /** The "no" button of a pop-up. Only pressed when the same screen advertises Premium. */
+    val PROMO_DISMISS: List<String> = listOf(
+        "No thanks", "No, thanks", "Not now", "Maybe later", "Skip trial", "Dismiss",
+        "Non merci", "Non, merci", "Pas maintenant", "Plus tard",
+        "لا، شكرًا", "لا شكرًا", "لا، شكرا", "ليس الآن", "لاحقًا",
+        "No, gracias", "No gracias", "Ahora no", "Nein danke", "Nein, danke", "Nicht jetzt",
+        "Não, obrigado", "Agora não", "No grazie", "Non ora", "Hayır, teşekkürler", "Şimdi değil",
+        "Нет, спасибо", "Не сейчас", "Tidak, terima kasih", "Lain kali"
+    )
 }

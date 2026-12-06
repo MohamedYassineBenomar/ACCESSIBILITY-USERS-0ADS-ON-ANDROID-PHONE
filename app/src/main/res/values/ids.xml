@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Marks our own grey boxes, so the service never mistakes them for the app's screen. -->
+    <item name="ad_cover" type="id" />
+</resources>

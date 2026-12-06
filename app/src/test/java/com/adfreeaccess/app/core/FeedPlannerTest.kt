@@ -149,4 +149,17 @@ class FeedPlannerTest {
         val ad = FeedPlanner.groupAds(rows, top, bottom).single()
         assertFalse(FeedPlanner.shouldSkip(ad, top, bottom))
     }
+
+    @Test
+    fun smallAdStaysCoveredUntilItIsNearTheTop() {
+        // A small ad (a single line, 300px of a 2000px list) in the middle of the screen.
+        val middle = FeedPlanner.groupAds(listOf(row("p", 0, 900), row("ad", 900, 1200, label = true)), top, bottom)
+        assertFalse(FeedPlanner.shouldSkip(middle.single(), top, bottom))
+        // Near the top it is skipped.
+        val nearTop = FeedPlanner.groupAds(listOf(row("p", 0, 300), row("ad", 300, 600, label = true)), top, bottom)
+        assertTrue(FeedPlanner.shouldSkip(nearTop.single(), top, bottom))
+        // Mostly gone already: leave it.
+        val leaving = FeedPlanner.groupAds(listOf(row("ad", -250, 50, label = true), row("p", 50, 2000)), top, bottom)
+        assertFalse(FeedPlanner.shouldSkip(leaving.single(), top, bottom))
+    }
 }
