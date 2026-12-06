@@ -6,7 +6,7 @@
     <!-- Accessibility service, as shown in Android settings -->
     <string name="service_label">AdFree Access</string>
     <string name="service_summary">Removes ads in YouTube, Instagram, Facebook, TikTok and more: sponsored posts, video ads and pop-ups.</string>
-    <string name="service_description">Finds ads in the social media apps you choose and removes them by itself: posts marked “Sponsored” or “Ad” are covered at once and scrolled past, YouTube video ads are hidden and muted and “Skip ad” is pressed for you, and YouTube Premium pop-ups are closed. It only looks at the apps you turned on in AdFree Access. Nothing is saved or sent anywhere: this app has no internet access.</string>
+    <string name="service_description">Finds ads in the social media apps you choose and removes them by itself: posts marked “Sponsored” or “Ad” are covered at once and scrolled past, ads between short videos (Reels, Shorts) are passed, YouTube video ads are hidden and muted and “Skip” is pressed for you, and YouTube Premium pop-ups are closed. It only looks at the apps you turned on in AdFree Access. Nothing is sent anywhere: this app has no internet access.</string>
 
     <!-- Status -->
     <string name="status_on_title">✓ Ads are being removed</string>
@@ -52,7 +52,7 @@
 
     <!-- Privacy -->
     <string name="privacy_title">Your privacy</string>
-    <string name="privacy_body">This app has no internet access, so it cannot send anything anywhere. It only looks at the apps you turned on above, and only to find ads. Nothing is stored except your settings and the ad counter.</string>
+    <string name="privacy_body">This app has no internet access, so it cannot send anything anywhere. It only looks at the apps you turned on above, and only to find ads. Nothing is stored except your settings and the ad counter. A problem report is only made when you ask for one, and only leaves your phone if you share it.</string>
     <string name="version">Version %1$s</string>
     <string name="open_settings_failed">Could not open Settings. Please open Settings, then Accessibility, yourself.</string>
 
@@ -90,4 +90,28 @@
     <string name="demo_skip_ad">Skip ad</string>
     <string name="demo_video_playing">▶ Your video is playing</string>
     <string name="demo_watch_again">Watch the video again</string>
+
+    <!-- 1.2.0 -->
+    <string name="status_stopped_title">Stopped by your phone</string>
+    <string name="status_stopped_detail">Ad removal is switched on, but your phone has stopped it. Tap the button, switch “AdFree Access” off, then on again.</string>
+    <string name="btn_restart">Start it again</string>
+    <string name="keep_running_help">Some phones stop ad removal after a while to save battery. Tap the button below and choose “Allow”, so it keeps working.</string>
+    <string name="btn_keep_running">Keep ad removal running</string>
+    <string name="autostart_help">On this phone, also tap “Open app info” and switch on “Autostart”. Otherwise the phone may stop ad removal when you close this app.</string>
+    <string name="toast_working">✓ AdFree Access is removing ads here</string>
+    <string name="btn_demo_reels">Try it on practice short videos</string>
+    <string name="demo_reels_title">Practice short videos</string>
+    <string name="demo_reels_intro">Pretend short videos, like Reels and Shorts. Swipe up for the next one. Videos marked “Ad” should be passed by themselves.</string>
+    <string name="demo_reel_number">Short video %1$d</string>
+    <string name="demo_ad_label">Ad</string>
+    <string name="demo_learn_more">Learn more</string>
+    <string name="report_title">An ad was not removed?</string>
+    <string name="report_body">You can make a report that shows what this app saw, so the problem can be fixed.\n1. Tap “Start recording”.\n2. Open the app with the ad and look at the ad for a few seconds.\n3. Come back here and tap “Share the report”.\nFor 3 minutes the report lists the parts of the screen of your chosen apps, with their words cut short. It stays on your phone unless you share it.</string>
+    <string name="btn_report_start">Start recording</string>
+    <string name="btn_report_share">Share the report</string>
+    <string name="report_recording">Recording for 3 minutes. Now open the app with the ad.</string>
+    <string name="report_ready">Screens recorded: %1$d</string>
+    <string name="report_empty">Nothing recorded yet. Tap “Start recording”, then open the app with the ad.</string>
+    <string name="report_needs_service">Turn on ad removal first.</string>
+    <string name="report_failed">The report could not be shared.</string>
 </resources>

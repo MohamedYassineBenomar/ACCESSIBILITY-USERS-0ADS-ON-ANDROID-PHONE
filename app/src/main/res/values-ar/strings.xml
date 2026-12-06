@@ -5,7 +5,7 @@
 
     <string name="service_label">AdFree Access</string>
     <string name="service_summary">يزيل الإعلانات في يوتيوب وإنستغرام وفيسبوك وتيك توك وغيرها: المنشورات المموّلة وإعلانات الفيديو والنوافذ المنبثقة.</string>
-    <string name="service_description">يجد الإعلانات في تطبيقات التواصل التي تختارها ويزيلها وحده: المنشورات المكتوب عليها «مُموَّل» أو «إعلان» تُغطّى فوراً ثم تُتخطّى، وإعلانات فيديو يوتيوب تُخفى ويُكتم صوتها ويُضغط «تخطي الإعلان» بدلاً منك، وتُغلق نوافذ YouTube Premium. لا ينظر إلا إلى التطبيقات التي فعّلتها في AdFree Access. لا يُحفظ أو يُرسل أي شيء: هذا التطبيق لا يملك اتصالاً بالإنترنت.</string>
+    <string name="service_description">يجد الإعلانات في تطبيقات التواصل التي تختارها ويزيلها وحده: المنشورات المكتوب عليها «مُموَّل» أو «إعلان» تُغطّى فوراً ثم تُتخطّى، والإعلانات بين الفيديوهات القصيرة (Reels و Shorts) تُتخطّى، وإعلانات فيديو يوتيوب تُخفى ويُكتم صوتها ويُضغط «تخطي» بدلاً منك، وتُغلق نوافذ YouTube Premium. لا ينظر إلا إلى التطبيقات التي فعّلتها في AdFree Access. لا يُرسل أي شيء: هذا التطبيق لا يملك اتصالاً بالإنترنت.</string>
 
     <string name="status_on_title">✓ تتم إزالة الإعلانات</string>
     <string name="status_on_detail">افتح يوتيوب أو إنستغرام أو فيسبوك أو تيك توك أو تطبيقاً آخر من القائمة. تُزال الإعلانات وحدها أثناء التمرير والمشاهدة.</string>
@@ -44,7 +44,7 @@
     <string name="words_saved">تم الحفظ</string>
 
     <string name="privacy_title">خصوصيتك</string>
-    <string name="privacy_body">هذا التطبيق لا يملك اتصالاً بالإنترنت، لذلك لا يستطيع إرسال أي شيء. لا ينظر إلا إلى التطبيقات التي فعّلتها في الأعلى، وفقط للعثور على الإعلانات. لا يُحفظ شيء سوى إعداداتك وعدّاد الإعلانات.</string>
+    <string name="privacy_body">هذا التطبيق لا يملك اتصالاً بالإنترنت، لذلك لا يستطيع إرسال أي شيء. لا ينظر إلا إلى التطبيقات التي فعّلتها في الأعلى، وفقط للعثور على الإعلانات. لا يُحفظ شيء سوى إعداداتك وعدّاد الإعلانات. تقرير المشكلة لا يُنشأ إلا إذا طلبته، ولا يغادر هاتفك إلا إذا شاركته.</string>
     <string name="version">الإصدار %1$s</string>
     <string name="open_settings_failed">تعذّر فتح الإعدادات. يُرجى فتح الإعدادات ثم «سهولة الاستخدام» بنفسك.</string>
 
@@ -79,4 +79,28 @@
     <string name="demo_skip_ad">تخطي الإعلان</string>
     <string name="demo_video_playing">▶ الفيديو قيد التشغيل</string>
     <string name="demo_watch_again">شاهد الفيديو مرة أخرى</string>
+
+    <!-- 1.2.0 -->
+    <string name="status_stopped_title">أوقفه هاتفك</string>
+    <string name="status_stopped_detail">إزالة الإعلانات مفعّلة، لكن هاتفك أوقفها. اضغط على الزر، أوقف «AdFree Access» ثم شغّله من جديد.</string>
+    <string name="btn_restart">تشغيله من جديد</string>
+    <string name="keep_running_help">بعض الهواتف توقف إزالة الإعلانات بعد مدة لتوفير البطارية. اضغط على الزر أدناه واختر «سماح» ليستمر في العمل.</string>
+    <string name="btn_keep_running">إبقاء إزالة الإعلانات تعمل</string>
+    <string name="autostart_help">في هذا الهاتف، اضغط أيضًا على «فتح معلومات التطبيق» وفعّل «التشغيل التلقائي». وإلا فقد يوقف الهاتف إزالة الإعلانات عند إغلاق هذا التطبيق.</string>
+    <string name="toast_working">✓ AdFree Access يزيل الإعلانات هنا</string>
+    <string name="btn_demo_reels">جرّبه على فيديوهات قصيرة للتدريب</string>
+    <string name="demo_reels_title">فيديوهات قصيرة للتدريب</string>
+    <string name="demo_reels_intro">فيديوهات قصيرة وهمية، مثل Reels و Shorts. اسحب للأعلى للانتقال إلى التالي. الفيديوهات التي عليها «إعلان» يجب أن تُتخطى وحدها.</string>
+    <string name="demo_reel_number">فيديو قصير %1$d</string>
+    <string name="demo_ad_label">إعلان</string>
+    <string name="demo_learn_more">معرفة المزيد</string>
+    <string name="report_title">إعلان لم يُحذف؟</string>
+    <string name="report_body">يمكنك إنشاء تقرير يبيّن ما رآه هذا التطبيق، حتى يُصلح الخلل.\n1. اضغط على «بدء التسجيل».\n2. افتح التطبيق الذي فيه الإعلان وانظر إلى الإعلان بضع ثوانٍ.\n3. ارجع إلى هنا واضغط على «مشاركة التقرير».\nلمدة 3 دقائق يسجّل التقرير أجزاء شاشة التطبيقات التي اخترتها، مع كلماتها مختصرة. يبقى في هاتفك إلا إذا شاركته.</string>
+    <string name="btn_report_start">بدء التسجيل</string>
+    <string name="btn_report_share">مشاركة التقرير</string>
+    <string name="report_recording">التسجيل يعمل لمدة 3 دقائق. افتح الآن التطبيق الذي فيه الإعلان.</string>
+    <string name="report_ready">الشاشات المسجّلة: %1$d</string>
+    <string name="report_empty">لم يُسجَّل شيء بعد. اضغط على «بدء التسجيل» ثم افتح التطبيق الذي فيه الإعلان.</string>
+    <string name="report_needs_service">فعّل إزالة الإعلانات أولًا.</string>
+    <string name="report_failed">تعذّرت مشاركة التقرير.</string>
 </resources>

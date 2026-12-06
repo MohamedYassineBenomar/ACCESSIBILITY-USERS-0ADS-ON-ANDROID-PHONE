@@ -5,7 +5,7 @@
 
     <string name="service_label">AdFree Access</string>
     <string name="service_summary">Retire les publicités dans YouTube, Instagram, Facebook, TikTok et plus : publications sponsorisées, annonces vidéo et fenêtres.</string>
-    <string name="service_description">Trouve les publicités dans les réseaux sociaux que vous choisissez et les retire toute seule : les publications marquées « Sponsorisé » ou « Publicité » sont cachées tout de suite puis passées, les annonces vidéo de YouTube sont cachées et rendues muettes et « Ignorer l’annonce » est touché pour vous, et les fenêtres YouTube Premium sont fermées. Elle ne regarde que les applications activées dans AdFree Access. Rien n’est enregistré ni envoyé : cette application n’a pas accès à Internet.</string>
+    <string name="service_description">Trouve les publicités dans les réseaux sociaux que vous choisissez et les retire toute seule : les publications marquées « Sponsorisé » ou « Publicité » sont cachées tout de suite puis passées, les publicités entre les vidéos courtes (Reels, Shorts) sont passées, les annonces vidéo de YouTube sont cachées et rendues muettes et « Ignorer » est touché pour vous, et les fenêtres YouTube Premium sont fermées. Elle ne regarde que les applications activées dans AdFree Access. Rien n’est envoyé : cette application n’a pas accès à Internet.</string>
 
     <string name="status_on_title">✓ Les publicités sont retirées</string>
     <string name="status_on_detail">Ouvrez YouTube, Instagram, Facebook, TikTok ou une autre application ci-dessous. Les publicités sont retirées toutes seules pendant que vous défilez et regardez.</string>
@@ -44,7 +44,7 @@
     <string name="words_saved">Enregistré</string>
 
     <string name="privacy_title">Votre vie privée</string>
-    <string name="privacy_body">Cette application n’a pas accès à Internet : elle ne peut rien envoyer. Elle ne regarde que les applications activées ci-dessus, et seulement pour trouver les publicités. Rien n’est conservé sauf vos réglages et le compteur.</string>
+    <string name="privacy_body">Cette application n’a pas accès à Internet : elle ne peut rien envoyer. Elle ne regarde que les applications activées ci-dessus, et seulement pour trouver les publicités. Rien n’est enregistré à part vos réglages et le compteur. Un rapport de problème n’est créé que si vous le demandez, et ne quitte votre téléphone que si vous le partagez.</string>
     <string name="version">Version %1$s</string>
     <string name="open_settings_failed">Impossible d’ouvrir les Paramètres. Ouvrez Paramètres, puis Accessibilité, vous-même.</string>
 
@@ -79,4 +79,28 @@
     <string name="demo_skip_ad">Ignorer l’annonce</string>
     <string name="demo_video_playing">▶ Votre vidéo est en cours</string>
     <string name="demo_watch_again">Revoir la vidéo</string>
+
+    <!-- 1.2.0 -->
+    <string name="status_stopped_title">Arrêté par votre téléphone</string>
+    <string name="status_stopped_detail">Le retrait des publicités est activé, mais votre téléphone l’a arrêté. Touchez le bouton, désactivez « AdFree Access », puis réactivez-le.</string>
+    <string name="btn_restart">Le relancer</string>
+    <string name="keep_running_help">Certains téléphones arrêtent le retrait des publicités au bout d’un moment pour économiser la batterie. Touchez le bouton ci-dessous et choisissez « Autoriser » pour qu’il continue de fonctionner.</string>
+    <string name="btn_keep_running">Garder le retrait des publicités actif</string>
+    <string name="autostart_help">Sur ce téléphone, touchez aussi « Ouvrir les infos de l’application » et activez « Démarrage automatique ». Sinon le téléphone peut arrêter le retrait des publicités quand vous fermez cette application.</string>
+    <string name="toast_working">✓ AdFree Access retire les publicités ici</string>
+    <string name="btn_demo_reels">Essayer sur des vidéos courtes d’entraînement</string>
+    <string name="demo_reels_title">Vidéos courtes d’entraînement</string>
+    <string name="demo_reels_intro">De fausses vidéos courtes, comme les Reels et les Shorts. Balayez vers le haut pour la suivante. Les vidéos marquées « Publicité » doivent être passées toutes seules.</string>
+    <string name="demo_reel_number">Vidéo courte %1$d</string>
+    <string name="demo_ad_label">Publicité</string>
+    <string name="demo_learn_more">En savoir plus</string>
+    <string name="report_title">Une publicité n’a pas été retirée ?</string>
+    <string name="report_body">Vous pouvez créer un rapport qui montre ce que cette application a vu, pour que le problème soit corrigé.\n1. Touchez « Commencer l’enregistrement ».\n2. Ouvrez l’application avec la publicité et regardez la publicité quelques secondes.\n3. Revenez ici et touchez « Partager le rapport ».\nPendant 3 minutes, le rapport liste les éléments de l’écran des applications choisies, avec leurs mots raccourcis. Il reste sur votre téléphone sauf si vous le partagez.</string>
+    <string name="btn_report_start">Commencer l’enregistrement</string>
+    <string name="btn_report_share">Partager le rapport</string>
+    <string name="report_recording">Enregistrement pendant 3 minutes. Ouvrez maintenant l’application avec la publicité.</string>
+    <string name="report_ready">Écrans enregistrés : %1$d</string>
+    <string name="report_empty">Rien d’enregistré pour l’instant. Touchez « Commencer l’enregistrement », puis ouvrez l’application avec la publicité.</string>
+    <string name="report_needs_service">Activez d’abord le retrait des publicités.</string>
+    <string name="report_failed">Le rapport n’a pas pu être partagé.</string>
 </resources>

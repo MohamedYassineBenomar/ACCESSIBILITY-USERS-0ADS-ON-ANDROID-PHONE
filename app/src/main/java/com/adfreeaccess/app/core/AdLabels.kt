@@ -49,7 +49,7 @@ object AdLabels {
     )
 
     /**
-     * Short or common words that some apps use as ad labels ("Ad" on YouTube and X).
+     * Short or common words that some apps use as ad labels ("Ad" on YouTube, X and Instagram Reels).
      * They are only used for the apps listed in [com.adfreeaccess.app.SupportedApps.WEAK_LABEL_PACKAGES],
      * because in other places these words have ordinary meanings.
      */
@@ -57,6 +57,15 @@ object AdLabels {
         "Ad", "Annonce", "Pub", "Anuncio", "Anúncio", "Annuncio", "Anzeige",
         "إعلان", "اعلان", "Reklam", "Reklama", "Iklan", "Quảng cáo", "โฆษณา",
         "विज्ञापन", "广告", "廣告", "Annons", "Annonse", "Reklame", "Διαφήμιση", "מודעה"
+    )
+
+    /**
+     * Labels that may be the first word of a longer description without any separator,
+     * e.g. "Sponsored Nike Air". Only words that rarely start an ordinary title.
+     */
+    val LEADING: List<String> = listOf(
+        "Sponsored", "Promoted", "Sponsorisé", "Sponsorisée", "Patrocinado", "Patrocinada",
+        "Gesponsert", "Sponsorizzato", "Sponsorizzata", "Gesponsord", "Sponsorlu", "ممول", "مموّل"
     )
 
     /** Labels that start an ad line, e.g. "Promoted by Nike". */

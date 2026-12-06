@@ -1,6 +1,8 @@
 package com.adfreeaccess.app
 
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
@@ -8,6 +10,10 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.View
@@ -20,6 +26,8 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.adfreeaccess.app.core.Mode
+import java.io.IOException
+import java.util.Locale
 
 /** The settings screen. Big text, big buttons, plain words. */
 class MainActivity : BaseActivity() {
@@ -31,6 +39,12 @@ class MainActivity : BaseActivity() {
     private lateinit var statusDetail: TextView
     private lateinit var btnTurnOn: Button
     private lateinit var setupHelp: View
+    private lateinit var keepHelp: View
+    private lateinit var reportStatus: TextView
+    private val handler = Handler(Looper.getMainLooper())
+    /** The service needs a moment to start after the app opens; do not call it "stopped" before this. */
+    private var graceUntil = 0L
+    private val refresh = Runnable { updateStatus() }
     private lateinit var switchEnabled: Switch
     private lateinit var statsToday: TextView
     private lateinit var statsTotal: TextView
@@ -57,8 +71,18 @@ class MainActivity : BaseActivity() {
         statsTotal = findViewById(R.id.stats_total)
         appsContainer = findViewById(R.id.apps_container)
 
+        keepHelp = findViewById(R.id.keep_help)
+        reportStatus = findViewById(R.id.report_status)
+
         btnTurnOn.setOnClickListener { openAccessibilitySettings() }
         findViewById<Button>(R.id.btn_app_info).setOnClickListener { openAppInfo() }
+        findViewById<Button>(R.id.btn_app_info_keep).setOnClickListener { openAppInfo() }
+        findViewById<Button>(R.id.btn_keep_running).setOnClickListener { askToKeepRunning() }
+        findViewById<Button>(R.id.btn_demo_reels).setOnClickListener {
+            startActivity(Intent(this, DemoReelsActivity::class.java))
+        }
+        findViewById<Button>(R.id.btn_report_start).setOnClickListener { startReport() }
+        findViewById<Button>(R.id.btn_report_share).setOnClickListener { shareReport() }
         findViewById<TextView>(R.id.restricted_help).visibility =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) View.VISIBLE else View.GONE
         findViewById<Button>(R.id.btn_demo).setOnClickListener {
@@ -105,12 +129,15 @@ class MainActivity : BaseActivity() {
         super.onResume()
         stats.sp.registerOnSharedPreferenceChangeListener(statsListener)
         switchEnabled.isChecked = prefs.enabled
+        graceUntil = SystemClock.uptimeMillis() + START_GRACE_MS
         updateStatus()
         updateStats()
         refreshAppLabels()
+        updateReportStatus()
     }
 
     override fun onPause() {
+        handler.removeCallbacks(refresh)
         stats.sp.unregisterOnSharedPreferenceChangeListener(statsListener)
         super.onPause()
     }
@@ -162,6 +189,23 @@ class MainActivity : BaseActivity() {
 
     private fun updateStatus() {
         val serviceOn = AccessUtils.isServiceEnabled(this)
+        val starting = serviceOn && !ServiceState.running && SystemClock.uptimeMillis() < graceUntil
+        handler.removeCallbacks(refresh)
+        if (starting) handler.postDelayed(refresh, START_GRACE_MS + 100)
+        btnTurnOn.setText(R.string.btn_turn_on)
+        val stopped = serviceOn && !ServiceState.running && !starting
+        // Android's "may this app keep running?" question, until the user has said yes.
+        val askBattery = serviceOn && !ignoresBatterySaving()
+        // Phones known to stop background apps unless "Autostart" is switched on for them.
+        val askAutostart = serviceOn && (askBattery || stopped) &&
+            Build.MANUFACTURER.lowercase(Locale.ROOT) in STRICT_MAKERS
+        keepHelp.visibility = if (askBattery || askAutostart) View.VISIBLE else View.GONE
+        for (id in intArrayOf(R.id.keep_text, R.id.btn_keep_running)) {
+            findViewById<View>(id).visibility = if (askBattery) View.VISIBLE else View.GONE
+        }
+        for (id in intArrayOf(R.id.autostart_text, R.id.btn_app_info_keep)) {
+            findViewById<View>(id).visibility = if (askAutostart) View.VISIBLE else View.GONE
+        }
         when {
             !serviceOn -> {
                 statusTitle.setText(R.string.status_off_title)
@@ -169,6 +213,16 @@ class MainActivity : BaseActivity() {
                 statusDetail.setText(R.string.status_off_detail)
                 btnTurnOn.visibility = View.VISIBLE
                 setupHelp.visibility = View.VISIBLE
+                switchEnabled.visibility = View.GONE
+            }
+            stopped -> {
+                // Switched on in Android's settings, but the phone has shut it down.
+                statusTitle.setText(R.string.status_stopped_title)
+                statusTitle.setTextColor(getColor(R.color.status_off))
+                statusDetail.setText(R.string.status_stopped_detail)
+                btnTurnOn.setText(R.string.btn_restart)
+                btnTurnOn.visibility = View.VISIBLE
+                setupHelp.visibility = View.GONE
                 switchEnabled.visibility = View.GONE
             }
             !prefs.enabled -> {
@@ -224,5 +278,82 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private fun ignoresBatterySaving(): Boolean =
+        getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
+
+    /**
+     * Shows Android's own question "Let this app always run in the background?". An ad remover
+     * that the phone stops after a few minutes is of no use to the people it is made for.
+     */
+    @SuppressLint("BatteryLife")
+    private fun askToKeepRunning() {
+        val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+        val list = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        for (intent in listOf(ask, list)) {
+            try {
+                startActivity(intent)
+                return
+            } catch (e: ActivityNotFoundException) {
+                // try the next one
+            } catch (e: SecurityException) {
+                // try the next one
+            }
+        }
+        openAppInfo()
+    }
+
+    // ---- Problem report ----
+
+    private fun startReport() {
+        if (!AccessUtils.isServiceEnabled(this) || !ServiceState.running) {
+            reportStatus.setText(R.string.report_needs_service)
+            return
+        }
+        Diagnostics.start()
+        updateReportStatus()
+        Toast.makeText(this, R.string.report_recording, Toast.LENGTH_LONG).show()
+    }
+
+    private fun updateReportStatus() {
+        val count = Diagnostics.screenCount
+        reportStatus.text = when {
+            count > 0 -> getString(R.string.report_ready, count)
+            Diagnostics.isRecording -> getString(R.string.report_recording)
+            else -> ""
+        }
+        reportStatus.visibility = if (reportStatus.text.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun shareReport() {
+        if (Diagnostics.screenCount == 0) {
+            reportStatus.setText(R.string.report_empty)
+            reportStatus.visibility = View.VISIBLE
+            return
+        }
+        try {
+            ReportProvider.file(this).writeText(Diagnostics.report(this, prefs.snapshot(), stats))
+            val uri = ReportProvider.uri(this)
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = ClipData.newRawUri(ReportProvider.FILE_NAME, uri)
+            startActivity(Intent.createChooser(send, getString(R.string.btn_report_share)))
+        } catch (e: IOException) {
+            Toast.makeText(this, R.string.report_failed, Toast.LENGTH_LONG).show()
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.report_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val START_GRACE_MS = 2500L
+        val STRICT_MAKERS = setOf(
+            "xiaomi", "redmi", "poco", "huawei", "honor", "oppo", "realme", "vivo", "oneplus",
+            "meizu", "asus", "tecno", "infinix", "itel", "letv", "lenovo"
+        )
+    }
 }

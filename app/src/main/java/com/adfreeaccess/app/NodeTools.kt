@@ -21,6 +21,8 @@ internal class ScanResult {
     var premiumPromo = false
     /** A "No thanks" / "Not now" button. */
     var promoDismiss: AccessibilityNodeInfo? = null
+    /** Scrolling lists on screen. */
+    val scrollables = ArrayList<AccessibilityNodeInfo>()
     var visited = 0
 }
 
@@ -29,10 +31,13 @@ internal enum class VideoPlace { PLAYER, SHORTS, OTHER }
 
 /** Helpers for reading another app's screen through the accessibility tree. */
 internal object NodeTools {
-    private const val MAX_NODES = 2500
+    private const val MAX_NODES = 4000
     private const val MAX_DEPTH_UP = 40
+    private const val MAX_SCROLLABLES = 12
     /** In portrait, a video player is never taller than this share of the screen. */
     private const val PLAYER_MAX_HEIGHT = 0.62f
+    /** Words in view ids of full-screen short videos: YouTube Shorts ("reel"), Instagram Reels ("clips"). */
+    private val SHORT_VIDEO_WORDS = arrayOf("reel", "reels", "shorts", "short", "clips")
 
     /**
      * Walks the whole visible screen once and collects ad labels. In video apps it also
@@ -53,6 +58,7 @@ internal object NodeTools {
             if (safe { node.isVisibleToUser } != true) continue
             val text = safe { node.text }
             val description = safe { node.contentDescription }
+            if (safe { node.isScrollable } == true && result.scrollables.size < MAX_SCROLLABLES) result.scrollables.add(node)
             if (videoApp) {
                 val id = safe { node.viewIdResourceName }
                 val enabled = safe { node.isEnabled } == true
@@ -69,6 +75,8 @@ internal object NodeTools {
                     result.promoDismiss = node
                 }
             }
+            // Words the user is typing (a search for "Ad…") are never a label.
+            if (safe { node.isEditable } == true) continue
             if (matcher.isAdLabelText(text, allowWeak) || matcher.isAdLabelDescription(description, allowWeak)) {
                 // A badge such as "Ad · 0:15" belongs to the video player, not to a feed.
                 if (!(videoApp && result.adMarkers.lastOrNull() === node)) result.labels.add(node)
@@ -195,8 +203,8 @@ internal object NodeTools {
     }
 
     /**
-     * Is [label] part of a video player, of a Shorts page, or neither? Decided by the ids of its
-     * parents, up to the list it is in.
+     * Is [label] part of a video player, of a full-screen short video (Shorts, Reels), or neither?
+     * Decided by the ids of its parents, up to the list it is in.
      */
     fun videoPlace(label: AccessibilityNodeInfo): VideoPlace {
         var node: AccessibilityNodeInfo? = label
@@ -204,7 +212,7 @@ internal object NodeTools {
         var player = false
         while (node != null && depth < MAX_DEPTH_UP) {
             val id = safe { node.viewIdResourceName }
-            if (AdTextMatcher.hasIdToken(id, "reel", "reels", "shorts", "short")) return VideoPlace.SHORTS
+            if (AdTextMatcher.hasIdToken(id, *SHORT_VIDEO_WORDS)) return VideoPlace.SHORTS
             if (AdTextMatcher.hasIdToken(id, "player")) player = true
             if (depth > 0 && safe { node.isScrollable } == true) break
             node = safe { node.parent }
@@ -212,6 +220,54 @@ internal object NodeTools {
         }
         return if (player) VideoPlace.PLAYER else VideoPlace.OTHER
     }
+
+    /**
+     * Is [label] shown on top of a video player? Known from the ids of its parents, or, when the
+     * app gives no ids, from the shape of what it sits in: as wide as the screen and at the top.
+     */
+    fun inPlayer(label: AccessibilityNodeInfo, screen: Rect): Boolean = when (videoPlace(label)) {
+        VideoPlace.PLAYER -> true
+        VideoPlace.SHORTS -> false
+        VideoPlace.OTHER -> !insideList(label) && looksLikePlayer(playerArea(label, screen), screen)
+    }
+
+    fun looksLikePlayer(area: Rect, screen: Rect): Boolean {
+        if (area.isEmpty) return false
+        if (screen.width() > screen.height()) {
+            return area.width() >= screen.width() * 0.6f && area.height() >= screen.height() * 0.5f
+        }
+        return area.width() >= screen.width() * 0.9f &&
+            area.height() >= screen.width() * 0.3f &&
+            area.top <= screen.top + screen.height() * 0.2f
+    }
+
+    /**
+     * Does this list show one full-screen video at a time (Reels, Shorts, TikTok)? Such a list is
+     * moved with a quick flick to the next video, not with a slow drag. Every row on screen must
+     * be as tall as the list itself; the names of the views make the answer more certain.
+     */
+    fun isPager(container: AccessibilityNodeInfo, children: List<Rect>, viewport: Rect, screen: Rect): Boolean {
+        if (children.isEmpty() || viewport.height() < screen.height() * 0.6f) return false
+        var named = false
+        for (node in listOf(container, safe { container.parent })) {
+            if (node == null) continue
+            val tokens = AdTextMatcher.idTokens(safe { node.viewIdResourceName })
+            named = named || (safe { node.className }?.toString() ?: "").contains("ViewPager") ||
+                tokens.any { it in SHORT_VIDEO_WORDS || it.contains("pager") }
+        }
+        val tolerance = viewport.height() * (if (named) 0.2f else 0.03f)
+        return children.all { abs(it.height() - viewport.height()) <= tolerance }
+    }
+
+    /**
+     * The list of full-screen videos on screen, if there is one. Used when an ad label is drawn
+     * over the videos instead of inside one (so the label alone does not lead to the list).
+     */
+    fun findPager(scrollables: List<AccessibilityNodeInfo>, screen: Rect): AccessibilityNodeInfo? =
+        scrollables.firstOrNull { list ->
+            val children = visibleChildren(list).map { it.second }
+            !isHorizontal(list, children) && isPager(list, children, bounds(list), screen)
+        }
 
     /** Is [node] inside a scrolling list? */
     fun insideList(node: AccessibilityNodeInfo): Boolean {
@@ -230,11 +286,19 @@ internal object NodeTools {
         return !r.isEmpty && area.contains(r.centerX(), r.centerY())
     }
 
-    /** The clickable view that owns [node]: the node itself or one of its parents. */
-    fun clickableSelfOrParent(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+    /**
+     * The clickable view that owns [node]: the node itself or one of its parents. With [screen]
+     * given, a parent much bigger than the button (the whole video, say) is not accepted.
+     */
+    fun clickableSelfOrParent(node: AccessibilityNodeInfo, screen: Rect? = null): AccessibilityNodeInfo? {
+        val own = bounds(node)
         var current: AccessibilityNodeInfo? = node
         var depth = 0
         while (current != null && depth < 5) {
+            if (screen != null && depth > 0) {
+                val r = bounds(current)
+                if (r.width() > screen.width() * 0.6f || r.height() > own.height() * 3 + screen.height() * 0.05f) return null
+            }
             if (safe { current.isClickable } == true) return current
             current = safe { current.parent }
             depth++

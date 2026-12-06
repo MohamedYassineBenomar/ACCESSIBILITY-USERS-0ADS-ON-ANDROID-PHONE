@@ -3,6 +3,8 @@
 
     <!-- No INTERNET permission: this app cannot send anything anywhere. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Lets the user allow, with one tap, that the phone does not stop ad removal to save battery. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Lets the settings screen show which supported apps are installed. -->
     <queries>
@@ -46,6 +48,19 @@
             android:exported="false"
             android:label="@string/demo_title"
             android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".DemoReelsActivity"
+            android:exported="false"
+            android:label="@string/demo_reels_title"
+            android:parentActivityName=".MainActivity" />
+
+        <!-- Hands the optional problem report to the app the user shares it with. Not exported. -->
+        <provider
+            android:name=".ReportProvider"
+            android:authorities="${applicationId}.report"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <service
             android:name=".AdBlockService"

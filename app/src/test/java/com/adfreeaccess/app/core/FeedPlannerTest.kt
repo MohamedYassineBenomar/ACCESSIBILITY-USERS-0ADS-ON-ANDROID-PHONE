@@ -90,6 +90,65 @@ class FeedPlannerTest {
     }
 
     @Test
+    fun headerThatLostItsLabelInFullViewIsAnotherPost() {
+        val first = FeedPlanner.groupAds(
+            listOf(row("p0", 0, 300), row("view3", 300, 900, label = true), row("p1", 900, 2000)),
+            top, bottom
+        )
+        val memory = FeedPlanner.remember(first)!!
+        assertEquals(setOf<Any>("view3"), memory.headerKeys)
+        // The same view, at the same place and in full view, now shows a post without the label.
+        val later = FeedPlanner.groupAds(
+            listOf(row("p0", 0, 300), row("view3", 300, 900), row("p1", 900, 2000)),
+            top, bottom, memory
+        )
+        assertTrue(later.isEmpty())
+    }
+
+    @Test
+    fun wholePostAdStaysAnAdWhileItScrollsOffTheTop() {
+        // One row per post. Android reports rows cut off at the edge of the list.
+        val first = FeedPlanner.groupAds(
+            listOf(row("p0", 0, 400), row("ad", 400, 1400, label = true), row("p1", 1400, 2000)),
+            top, bottom
+        )
+        val memory = FeedPlanner.remember(first)!!
+        // Scrolled 700px: the label at the top of the ad has left the screen, 300px of the ad remain.
+        val later = FeedPlanner.groupAds(
+            listOf(row("ad", 0, 700), row("p1", 700, 1500), row("p2", 1500, 2000)),
+            top, bottom, memory
+        )
+        val ad = later.single()
+        assertEquals(listOf("ad"), ad.rows.map { it.key })
+        assertTrue(ad.headerKeys.isEmpty())
+        assertEquals(700, FeedPlanner.skipDistance(ad, top, bottom))
+        // It is still known as the row with the label on the next look.
+        assertEquals(setOf<Any>("ad"), FeedPlanner.remember(later, memory)!!.headerKeys)
+    }
+
+    @Test
+    fun headerCutOffAtTheTopIsStillRemembered() {
+        val first = FeedPlanner.groupAds(
+            listOf(
+                row("header1", 200, 330, label = true, id = "header"),
+                row("photo1", 330, 1500, id = "photo"),
+                row("header2", 1500, 1630, id = "header")
+            ),
+            top, bottom
+        )
+        val memory = FeedPlanner.remember(first)!!
+        // Scrolled 250px: the header is cut off at the top (reported as 0..80), its label is hidden.
+        val rows = listOf(
+            row("header1", 0, 80, id = "header"),
+            row("photo1", 80, 1250, id = "photo"),
+            row("header2", 1250, 1380, id = "header")
+        )
+        val later = FeedPlanner.groupAds(rows, top, bottom, memory)
+        assertEquals(listOf("header1", "photo1"), later.single().rows.map { it.key })
+        assertEquals(setOf<Any>("header1"), FeedPlanner.remember(later, memory)!!.headerKeys)
+    }
+
+    @Test
     fun recycledRowIsNotMistakenForTheAd() {
         val memory = AdMemory(mapOf("view7" to 100), "header", 100)
         // The same view now shows another post near the bottom of the screen.

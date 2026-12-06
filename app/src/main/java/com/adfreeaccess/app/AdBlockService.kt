@@ -49,11 +49,13 @@ class AdBlockService : AccessibilityService(),
     private enum class Kind {
         /** A post in a scrolling feed: scroll past it. */
         LIST,
+        /** A full-screen video in a list of such videos (Reels, Shorts, TikTok): flick to the next one. */
+        PAGER,
         /** A full-screen story, or an ad card outside a list: swipe to the next one. */
         STORY,
         /** An ad card in a video app, outside any list: keep it covered. */
         CARD,
-        /** A full-screen Shorts video ad: flick up to the next video. */
+        /** A full-screen short video ad outside any list: flick up to the next video. */
         SHORTS,
         /** A video ad playing in a player: press "Skip ad", hide it, turn its sound off. */
         PLAYER
@@ -79,11 +81,17 @@ class AdBlockService : AccessibilityService(),
         var headlessSkips: Int
     )
 
+    /** A touch of our own that is on its way to the app under the boxes. */
+    private class OwnTouch(val x: Float, val y: Float, val duration: Long, val gesture: () -> Unit) {
+        var repeats = 0
+    }
+
     /** A video ad that is playing right now. */
     private class VideoAd(startedAt: Long) {
         var lastSeenAt = startedAt
         var area = Rect()
         var lastPressAt = 0L
+        var presses = 0
         var announced = false
     }
 
@@ -103,6 +111,8 @@ class AdBlockService : AccessibilityService(),
     /** Sum of all vertical scroll steps Android reported (main thread writes it). */
     @Volatile private var contentShift = 0
     @Volatile private var manualVideoSkip = false
+    /** Last time the user scrolled or the app showed a new screen: read the screen quickly then. */
+    @Volatile private var lastUrgentEventAt = 0L
 
     // ---- State below is only touched on the worker thread ----
     private var scanQueued = false
@@ -119,6 +129,12 @@ class AdBlockService : AccessibilityService(),
     private var overlaysVisible = false
     private var lastScreen = Rect()
     private var videoAd: VideoAd? = null
+    /** Looks at the screen in a row that found no ad. Reading slows down while nothing happens. */
+    private var quietScans = 0
+    private var lastPagerKey: Any? = null
+    private var pagerTries = 0
+    private val greetedAt = HashMap<String, Long>()
+    private var ownTouch: OwnTouch? = null
 
     // ---- Main thread only ----
     private var lastToastAt = 0L
@@ -141,6 +157,7 @@ class AdBlockService : AccessibilityService(),
         gestures = GestureHelper(this, worker)
         prefs.sp.registerOnSharedPreferenceChangeListener(this)
         reloadConfig()
+        ServiceState.running = true
         Log.i(TAG, "service connected")
     }
 
@@ -173,9 +190,14 @@ class AdBlockService : AccessibilityService(),
         val pkg = event.packageName?.toString() ?: return
         // Our own package only matters for the practice feed; runScan() checks for it.
         if (pkg != packageName && pkg !in cfg.enabledPackages) return
-        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+        val type = event.eventType
+        if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            lastUrgentEventAt = SystemClock.uptimeMillis()
+        }
+        if (type == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             val now = SystemClock.uptimeMillis()
             lastScrollAt = now
+            lastUrgentEventAt = now
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 // -1 means "unknown", so only a clear upward move counts.
                 val dy = event.scrollDeltaY
@@ -210,6 +232,7 @@ class AdBlockService : AccessibilityService(),
     }
 
     private fun shutDown() {
+        ServiceState.running = false
         if (config == null) return
         config = null
         prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
@@ -226,9 +249,16 @@ class AdBlockService : AccessibilityService(),
     // ------------------------------------------------------------------------------------
 
     private fun requestScan() {
-        val fast = overlaysVisible || videoAd != null || config?.mode == Mode.COVER
-        val interval = if (fast) COVER_INTERVAL_MS else SKIP_INTERVAL_MS
-        scanWithin((lastScanAt + interval - SystemClock.uptimeMillis()).coerceAtLeast(MIN_DELAY_MS))
+        val now = SystemClock.uptimeMillis()
+        val urgent = now - lastUrgentEventAt < URGENT_WINDOW_MS || quietScans < QUIET_AFTER
+        val interval = when {
+            overlaysVisible || videoAd != null -> COVER_INTERVAL_MS
+            // Nothing but a playing video or a ticking clock: look less often, to save battery.
+            !urgent -> QUIET_INTERVAL_MS
+            config?.mode == Mode.COVER -> COVER_INTERVAL_MS
+            else -> SKIP_INTERVAL_MS
+        }
+        scanWithin((lastScanAt + interval - now).coerceAtLeast(MIN_DELAY_MS))
     }
 
     /** Makes sure the screen is read again within [delay] ms. An earlier planned look is kept. */
@@ -264,8 +294,9 @@ class AdBlockService : AccessibilityService(),
             return
         }
         val pkg = NodeTools.safe { root.packageName }?.toString()
-        val isDemo = pkg == packageName &&
-            NodeTools.safe { root.findAccessibilityNodeInfosByViewId(DEMO_LIST_ID) }?.isNotEmpty() == true
+        val isDemo = pkg == packageName && DEMO_IDS.any { id ->
+            NodeTools.safe { root.findAccessibilityNodeInfosByViewId(id) }?.isNotEmpty() == true
+        }
         if (pkg == null || (!isDemo && pkg !in cfg.enabledPackages)) {
             reset()
             return
@@ -273,6 +304,7 @@ class AdBlockService : AccessibilityService(),
         val screen = NodeTools.bounds(root)
         if (screen.isEmpty) return
         lastScreen = screen
+        if (!isDemo) greet(pkg, now)
 
         val videoApp = isDemo || pkg in SupportedApps.VIDEO_AD_PACKAGES
         val allowWeak = isDemo || pkg in SupportedApps.WEAK_LABEL_PACKAGES
@@ -284,18 +316,31 @@ class AdBlockService : AccessibilityService(),
         var player: AdRegion? = null
         if (videoApp) {
             // A label over a video ("Sponsored" in the player) means a video ad, not a feed post.
-            val (inPlayer, others) = labels.partition { NodeTools.videoPlace(it) == VideoPlace.PLAYER }
-            val area = handleVideoAd(cfg, scan, scan.adMarkers + inPlayer, screen, now)
-            labels = if (area == null) others else others.filter { !NodeTools.centerIn(it, area) }
+            val (inPlayer, others) = labels.partition { NodeTools.inPlayer(it, screen) }
+            // An ad sign on a short video (Shorts) marks that whole video; it is passed, not waited for.
+            val (onShorts, playerSigns) = scan.adMarkers.partition { NodeTools.videoPlace(it) == VideoPlace.SHORTS }
+            val area = handleVideoAd(cfg, scan, playerSigns + inPlayer, screen, now)
+            labels = (if (area == null) others else others.filter { !NodeTools.centerIn(it, area) }) + onShorts
             if (area != null && cfg.hideVideoAds) {
                 player = AdRegion(Kind.PLAYER, null, false, Rect(screen), null, area, emptyList(), false)
             }
         }
 
         val shiftAtRead = contentShift
-        val found = analyze(labels, screen, videoApp)
+        val found = analyze(labels, scan.scrollables, screen, videoApp)
         counted.retainAll(found.flatMap { it.headerKeys }.toSet())
         val regions = if (player != null) found + player else found
+        quietScans = if (regions.isEmpty()) quietScans + 1 else 0
+        if (Diagnostics.isRecording) {
+            Diagnostics.capture(
+                root, pkg, screen,
+                "${scan.labels.size} ${scan.adMarkers.size} ${scan.skipButton != null} ${regions.joinToString { it.kind.name }}",
+                "labels=${scan.labels.size} adSigns=${scan.adMarkers.size} skipButton=${scan.skipButton != null} " +
+                    "plainSkips=${scan.plainSkips.size} parts=${scan.visited} videoAd=${videoAd != null} " +
+                    "removed=[${regions.joinToString { "${it.kind}${if (it.wantsSkip) "*" else ""} ${it.area.toShortString()}" }}]",
+                now
+            )
+        }
 
         val skipAllowed = cfg.mode == Mode.SKIP && now >= busyUntil && now >= pausedUntil &&
             now - lastBackwardScrollAt > BACKWARD_GRACE_MS
@@ -341,7 +386,12 @@ class AdBlockService : AccessibilityService(),
         NodeTools.safe { node.viewIdResourceName } == "$packageName:id/ad_cover"
 
     /** Groups the found labels by the list they are in, and works out each ad's area. */
-    private fun analyze(labels: List<AccessibilityNodeInfo>, screen: Rect, videoApp: Boolean): List<AdRegion> {
+    private fun analyze(
+        labels: List<AccessibilityNodeInfo>,
+        scrollables: List<AccessibilityNodeInfo>,
+        screen: Rect,
+        videoApp: Boolean
+    ): List<AdRegion> {
         val byContainer = LinkedHashMap<AccessibilityNodeInfo, MutableSet<AccessibilityNodeInfo>>()
         val loose = ArrayList<AccessibilityNodeInfo>()
         for (label in labels) {
@@ -374,12 +424,14 @@ class AdBlockService : AccessibilityService(),
             }
             val vs = if (horizontal) viewport.left else viewport.top
             val ve = if (horizontal) viewport.right else viewport.bottom
-            val memory = if (previous != null && previous.container == container) previous.memory else null
+            // Full-screen videos, one per page: each page says for itself whether it is an ad.
+            val pager = !horizontal && NodeTools.isPager(container, children.map { it.second }, viewport, screen)
+            val memory = if (!pager && previous != null && previous.container == container) previous.memory else null
             val groups = FeedPlanner.groupAds(rows, vs, ve, memory, horizontal)
             if (groups.isEmpty()) continue
 
-            if (newTracked == null) {
-                val mem = FeedPlanner.remember(groups)
+            if (newTracked == null && !pager) {
+                val mem = FeedPlanner.remember(groups, memory)
                 if (mem != null) {
                     val headless = groups.first().headerKeys.isEmpty()
                     val carried = if (headless && previous != null && previous.container == container) {
@@ -398,37 +450,52 @@ class AdBlockService : AccessibilityService(),
                 }
                 if (!Rect(area).intersect(viewport)) continue
                 out += AdRegion(
-                    kind = Kind.LIST,
+                    kind = if (pager) Kind.PAGER else Kind.LIST,
                     container = container,
                     horizontal = horizontal,
                     viewport = viewport,
                     group = group,
                     area = area,
                     headerKeys = group.headerKeys,
-                    wantsSkip = FeedPlanner.shouldSkip(group, vs, ve, horizontal)
+                    wantsSkip = if (pager) {
+                        // The ad is the video on screen (not one that is only sliding in or out).
+                        FeedPlanner.visibleSize(group, vs, ve) >= (ve - vs) * 0.5f
+                    } else {
+                        FeedPlanner.shouldSkip(group, vs, ve, horizontal)
+                    }
                 )
             }
         }
         tracked = newTracked
 
         var fullScreenAdded = false
+        // A label drawn over full-screen videos, not inside one: the video on screen is the ad.
+        val pagerUnder = if (loose.isEmpty() || out.any { it.kind == Kind.PAGER }) null else NodeTools.findPager(scrollables, screen)
         for (label in loose) {
             val kind: Kind
             val area: Rect
-            if (videoApp) {
-                // YouTube: never swipe sideways. A Shorts ad fills the screen; flick to the next video.
-                if (NodeTools.videoPlace(label) == VideoPlace.SHORTS) {
-                    kind = Kind.SHORTS
-                    area = Rect(screen)
-                } else {
-                    kind = Kind.CARD
-                    area = NodeTools.cardAround(label, screen)
-                }
+            val topOfScreen = NodeTools.bounds(label).top < screen.top + screen.height() * 0.25f
+            if (pagerUnder != null && !fullScreenAdded && NodeTools.videoPlace(label) != VideoPlace.PLAYER &&
+                (videoApp || !topOfScreen)
+            ) {
+                val viewport = NodeTools.bounds(pagerUnder)
+                if (viewport.isEmpty) continue
+                fullScreenAdded = true
+                out += AdRegion(Kind.PAGER, pagerUnder, false, viewport, null, Rect(viewport), listOf(label), true)
+                continue
+            }
+            if (NodeTools.videoPlace(label) == VideoPlace.SHORTS) {
+                // A Shorts or Reels ad fills the screen; flick to the next video.
+                kind = Kind.SHORTS
+                area = Rect(screen)
+            } else if (videoApp) {
+                // YouTube: never swipe sideways.
+                kind = Kind.CARD
+                area = NodeTools.cardAround(label, screen)
             } else {
                 // A label near the top of a full-screen viewer (stories) means the whole screen is the ad.
-                val fullScreen = NodeTools.bounds(label).top < screen.top + screen.height() * 0.25f
                 kind = Kind.STORY
-                area = if (fullScreen) Rect(screen) else NodeTools.cardAround(label, screen)
+                area = if (topOfScreen) Rect(screen) else NodeTools.cardAround(label, screen)
             }
             if (area.isEmpty) continue
             val fullScreen = area == screen
@@ -461,7 +528,8 @@ class AdBlockService : AccessibilityService(),
         screen: Rect,
         now: Long
     ): Rect? {
-        val marker = markers.firstOrNull() ?: scan.skipButton
+        val marker = markers.firstOrNull()
+            ?: scan.skipButton?.takeIf { NodeTools.videoPlace(it) != VideoPlace.SHORTS }
         if (marker == null) {
             endVideoAdIfGone(now)
             // Keep the box for a moment between two ads, so the ad never flashes up.
@@ -485,9 +553,11 @@ class AdBlockService : AccessibilityService(),
         if (wantSkip && now - ad.lastPressAt >= SKIP_REPRESS_MS) {
             val button = scan.skipButton
                 ?: if (markers.isNotEmpty()) scan.plainSkips.firstOrNull { NodeTools.centerIn(it, area) } else null
-            if (button != null && pressButton(button, now)) {
+            // If the first way of pressing did not end the ad, the other way is tried next time.
+            if (button != null && pressButton(button, now, preferTouch = ad.presses % 2 == 1)) {
                 manualVideoSkip = false
                 ad.lastPressAt = now
+                ad.presses++
                 if (!ad.announced) {
                     ad.announced = true
                     feedback(R.string.toast_video_ad_skipped, vibrate = false)
@@ -511,16 +581,26 @@ class AdBlockService : AccessibilityService(),
         Log.i(TAG, "video ad over")
     }
 
-    /** Presses a button, preferably without touching the screen. */
-    private fun pressButton(button: AccessibilityNodeInfo, now: Long): Boolean {
-        val clickable = NodeTools.clickableSelfOrParent(button)
-        if (clickable != null && NodeTools.safe { clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK) } == true) {
-            return true
-        }
+    /**
+     * Presses a button: by asking the app to press it, or ([preferTouch]) with a tap on the screen.
+     * Whichever way is not possible, the other one is used.
+     */
+    private fun pressButton(button: AccessibilityNodeInfo, now: Long, preferTouch: Boolean): Boolean {
         val r = NodeTools.bounds(button)
-        if (r.isEmpty || touchExplorationOn()) return false
+        val canTouch = !r.isEmpty && !touchExplorationOn()
+        if (!(preferTouch && canTouch)) {
+            val clickable = NodeTools.clickableSelfOrParent(button, lastScreen)
+            if (clickable != null &&
+                NodeTools.safe { clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK) } == true
+            ) {
+                return true
+            }
+        }
+        if (!canTouch) return false
         letTouchesThrough(now, GestureHelper.TAP_MS)
-        later(LET_THROUGH_MS) { gestures.tap(r.exactCenterX(), r.exactCenterY()) { } }
+        touchThroughBoxes(r.exactCenterX(), r.exactCenterY(), GestureHelper.TAP_MS) {
+            gestures.tap(r.exactCenterX(), r.exactCenterY()) { }
+        }
         return true
     }
 
@@ -563,10 +643,11 @@ class AdBlockService : AccessibilityService(),
             } else {
                 track?.headlessSkips = 0
             }
-            if (region.container == null && now - lastLooseSwipeAt < LOOSE_COOLDOWN_MS) return false
+            // An ad known only from a label outside any list: never swipe again right away.
+            if (region.group == null && now - lastLooseSwipeAt < LOOSE_COOLDOWN_MS) return false
         }
 
-        val duration = performMove(region, LET_THROUGH_MS, automatic)
+        val duration = performMove(region, automatic)
         if (duration < 0) return false
         letTouchesThrough(now, duration)
 
@@ -588,8 +669,30 @@ class AdBlockService : AccessibilityService(),
         if (overlaysVisible) main.post { overlay.setTouchable(false) }
     }
 
-    /** Scrolls or swipes, after [delay] ms. Returns how long it takes in ms, or -1 if it was not possible. */
-    private fun performMove(region: AdRegion, delay: Long, automatic: Boolean): Long {
+    /**
+     * Sends a touch of our own, starting at ([x], [y]) and lasting [duration] ms, to the app under
+     * the boxes. The boxes are told to let touches through first, and the short wait for Android
+     * to apply that only starts once they have been told, so a busy phone does not make the
+     * touch land on a box. If it lands on one anyway, [onCoverBlockedTouch] sends it again.
+     */
+    private fun touchThroughBoxes(x: Float, y: Float, duration: Long, gesture: () -> Unit) {
+        val touch = OwnTouch(x, y, duration, gesture)
+        ownTouch = touch
+        main.post {
+            overlay.setTouchable(false)
+            worker.postDelayed({ startOwnTouch(touch) }, LET_THROUGH_MS)
+        }
+    }
+
+    private fun startOwnTouch(touch: OwnTouch) {
+        if (ownTouch !== touch || config == null) return
+        // The touch starts now: nothing else moves until it is over and the screen has settled.
+        busyUntil = maxOf(busyUntil, SystemClock.uptimeMillis() + touch.duration + SETTLE_MS)
+        touch.gesture()
+    }
+
+    /** Scrolls or swipes. Returns how long it takes in ms, or -1 if it was not possible. */
+    private fun performMove(region: AdRegion, automatic: Boolean): Long {
         val container = region.container
         val viewport = region.viewport
         val touchExploration = touchExplorationOn()
@@ -599,13 +702,21 @@ class AdBlockService : AccessibilityService(),
             Kind.SHORTS -> {
                 if (touchExploration) return -1
                 lastLooseSwipeAt = SystemClock.uptimeMillis()
-                later(delay) {
-                    gestures.flickUp(
-                        viewport.exactCenterX(),
-                        viewport.top + viewport.height() * 0.72f,
-                        viewport.top + viewport.height() * 0.22f
-                    ) { }
+                flickToNext(viewport, null)
+                return GestureHelper.FLICK_MS
+            }
+            Kind.PAGER -> {
+                if (container == null) return -1
+                if (region.group == null) lastLooseSwipeAt = SystemClock.uptimeMillis()
+                // Same video again: the last try did not move it, so try the other way this time.
+                val key = region.headerKeys.firstOrNull()
+                pagerTries = if (key != null && key == lastPagerKey) pagerTries + 1 else 0
+                lastPagerKey = key
+                if (touchExploration || pagerTries % 2 == 1) {
+                    val moved = NodeTools.safe { container.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) } == true
+                    if (moved || touchExploration) return if (moved) ACTION_MS else -1
                 }
+                flickToNext(viewport, container)
                 return GestureHelper.FLICK_MS
             }
             Kind.STORY -> {
@@ -616,12 +727,10 @@ class AdBlockService : AccessibilityService(),
                     return ACTION_MS
                 }
                 lastLooseSwipeAt = SystemClock.uptimeMillis()
-                later(delay) {
-                    gestures.swipeLeft(
-                        viewport.left + viewport.width() * 0.82f,
-                        viewport.left + viewport.width() * 0.18f,
-                        viewport.top + viewport.height() * 0.5f
-                    ) { }
+                val fromX = viewport.left + viewport.width() * 0.82f
+                val y = viewport.top + viewport.height() * 0.5f
+                touchThroughBoxes(fromX, y, GestureHelper.SWIPE_MS) {
+                    gestures.swipeLeft(fromX, viewport.left + viewport.width() * 0.18f, y) { }
                 }
                 return GestureHelper.SWIPE_MS
             }
@@ -639,12 +748,12 @@ class AdBlockService : AccessibilityService(),
         }
 
         if (region.horizontal) {
-            later(delay) {
-                gestures.swipeLeft(
-                    viewport.left + viewport.width() * 0.8f,
-                    viewport.left + viewport.width() * 0.2f,
-                    viewport.exactCenterY()
-                ) { result -> if (result == GestureHelper.Result.REJECTED) scrollForward(container) }
+            val fromX = viewport.left + viewport.width() * 0.8f
+            val y = viewport.exactCenterY()
+            touchThroughBoxes(fromX, y, GestureHelper.SWIPE_MS) {
+                gestures.swipeLeft(fromX, viewport.left + viewport.width() * 0.2f, y) { result ->
+                    if (result == GestureHelper.Result.REJECTED) scrollForward(container)
+                }
             }
             return GestureHelper.SWIPE_MS
         }
@@ -658,14 +767,26 @@ class AdBlockService : AccessibilityService(),
         val travel = min(distance + slop, bottomSafe - topSafe)
         if (travel <= slop + 4) return -1
         val x = viewport.exactCenterX()
-        later(delay) {
+        val duration = GestureHelper.dragDuration(travel, density)
+        touchThroughBoxes(x, bottomSafe, duration) {
             gestures.dragVertical(x, bottomSafe, bottomSafe - travel) { result ->
                 // REJECTED: gestures are not possible here, use the scroll action instead.
                 // CANCELLED: the user touched the screen; leave the list where they put it.
                 if (result == GestureHelper.Result.REJECTED) scrollForward(container)
             }
         }
-        return GestureHelper.dragDuration(travel, density)
+        return duration
+    }
+
+    /** A quick flick up over the middle of [viewport], the way people move to the next short video. */
+    private fun flickToNext(viewport: Rect, container: AccessibilityNodeInfo?) {
+        val x = viewport.exactCenterX()
+        val fromY = viewport.top + viewport.height() * 0.72f
+        touchThroughBoxes(x, fromY, GestureHelper.FLICK_MS) {
+            gestures.flickUp(x, fromY, viewport.top + viewport.height() * 0.22f) { result ->
+                if (result == GestureHelper.Result.REJECTED && container != null) scrollForward(container)
+            }
+        }
     }
 
     private fun scrollForward(container: AccessibilityNodeInfo) {
@@ -686,8 +807,8 @@ class AdBlockService : AccessibilityService(),
         val specs = regions.map { region ->
             CoverSpec(
                 area = Rect(region.area),
-                clip = if (region.kind == Kind.LIST) Rect(region.viewport) else Rect(lastScreen),
-                followsScroll = region.kind == Kind.LIST && !region.horizontal,
+                clip = if (region.container != null) Rect(region.viewport) else Rect(lastScreen),
+                followsScroll = region.container != null && !region.horizontal,
                 style = when {
                     region.kind != Kind.PLAYER -> CoverStyle.FEED
                     soundOff -> CoverStyle.VIDEO_MUTED
@@ -719,8 +840,20 @@ class AdBlockService : AccessibilityService(),
         return true
     }
 
+    /** Once in a while, when a chosen app is opened: a short sign that ad removal is working there. */
+    private fun greet(pkg: String, now: Long) {
+        val last = greetedAt[pkg]
+        if (last != null && now - last < GREET_GAP_MS) {
+            greetedAt[pkg] = now
+            return
+        }
+        greetedAt[pkg] = now
+        feedback(R.string.toast_working, vibrate = false)
+    }
+
     private fun reset() {
         tracked = null
+        quietScans = 0
         counted.clear()
         hideOverlays()
         endVideoAd()
@@ -748,6 +881,22 @@ class AdBlockService : AccessibilityService(),
                 return@post
             }
             skip(region, SystemClock.uptimeMillis(), automatic = false)
+        }
+    }
+
+    /**
+     * A box was touched at ([x], [y]) while it should have let touches through. If that is where
+     * our own touch started, Android had not opened the box yet: send the touch again.
+     */
+    override fun onCoverBlockedTouch(x: Float, y: Float) {
+        worker.post {
+            val touch = ownTouch ?: return@post
+            if (abs(x - touch.x) > OWN_TOUCH_SLOP_PX || abs(y - touch.y) > OWN_TOUCH_SLOP_PX) return@post
+            if (touch.repeats >= MAX_TOUCH_REPEATS) return@post
+            touch.repeats++
+            Log.i(TAG, "own touch landed on a box; sending it again")
+            busyUntil = maxOf(busyUntil, SystemClock.uptimeMillis() + LET_THROUGH_MS + touch.duration + SETTLE_MS)
+            worker.postDelayed({ startOwnTouch(touch) }, LET_THROUGH_MS)
         }
     }
 
@@ -791,9 +940,15 @@ class AdBlockService : AccessibilityService(),
 
     private companion object {
         const val TAG = "AdFreeAccess"
-        const val DEMO_LIST_ID = "com.adfreeaccess.app:id/demo_list"
-        const val SKIP_INTERVAL_MS = 140L
+        val DEMO_IDS = listOf("com.adfreeaccess.app:id/demo_list", "com.adfreeaccess.app:id/demo_reels_pager")
+        const val SKIP_INTERVAL_MS = 100L
         const val COVER_INTERVAL_MS = 70L
+        /** How often the screen is read while nothing but a video or a clock changes. */
+        const val QUIET_INTERVAL_MS = 250L
+        const val URGENT_WINDOW_MS = 600L
+        const val QUIET_AFTER = 3
+        /** The "working here" sign is shown again after the app was not used for this long. */
+        const val GREET_GAP_MS = 20 * 60_000L
         const val MIN_DELAY_MS = 16L
         const val BACKWARD_GRACE_MS = 2000L
         const val BACKWARD_MIN_DELTA = 8
@@ -805,7 +960,9 @@ class AdBlockService : AccessibilityService(),
         const val MAX_HEADLESS_SKIPS = 3
         const val LOOSE_COOLDOWN_MS = 2500L
         /** Time for Android to let touches through the grey boxes before the app's own gesture. */
-        const val LET_THROUGH_MS = 80L
+        const val LET_THROUGH_MS = 100L
+        const val OWN_TOUCH_SLOP_PX = 4f
+        const val MAX_TOUCH_REPEATS = 2
         const val SETTLE_MS = 350L
         const val ACTION_MS = 450L
         /** How often the screen is read while a video ad plays. */

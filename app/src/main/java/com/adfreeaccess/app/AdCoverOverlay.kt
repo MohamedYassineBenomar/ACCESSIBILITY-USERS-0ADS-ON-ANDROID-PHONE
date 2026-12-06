@@ -50,6 +50,9 @@ internal class AdCoverOverlay(
 
         /** Swipe down: the user wants to go back up the feed. */
         fun onCoverSwipedDown(index: Int)
+
+        /** A touch that began at this place reached a box that was meant to let touches through. */
+        fun onCoverBlockedTouch(x: Float, y: Float)
     }
 
     private class Entry(val view: CoverView, var spec: CoverSpec, var offset: Int, var shown: Rect?)
@@ -169,6 +172,7 @@ internal class AdCoverOverlay(
         private val detail = TextView(context)
         private var downX = 0f
         private var downY = 0f
+        private var downWhileOpen = false
 
         init {
             id = R.id.ad_cover
@@ -214,8 +218,12 @@ internal class AdCoverOverlay(
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY
+                    // The box was told to let touches through, but Android has not done it yet.
+                    downWhileOpen = !touchable
                 }
-                MotionEvent.ACTION_UP -> {
+                MotionEvent.ACTION_UP -> if (downWhileOpen) {
+                    listener.onCoverBlockedTouch(downX, downY)
+                } else {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
                     val swipe = 48 * density

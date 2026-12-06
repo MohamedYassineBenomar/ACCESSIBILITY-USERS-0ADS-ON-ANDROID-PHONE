@@ -62,6 +62,64 @@ class AdTextMatcherTest {
     }
 
     @Test
+    fun labelAmongOtherWordsInOneView() {
+        // The label is not always the first part.
+        assertTrue(matcher.isAdLabelText("Roche Bobois España · Sponsored", allowWeak = false))
+        assertTrue(matcher.isAdLabelText("nike · Ad", allowWeak = true))
+        assertFalse(matcher.isAdLabelText("nike · Ad", allowWeak = false))
+        // A few short lines in one view, as some apps draw a whole ad card.
+        assertTrue(matcher.isAdLabelText("Lumon Cristales España SL\nSponsored\nMás información", allowWeak = false))
+        assertTrue(
+            matcher.isAdLabelText(
+                "A very long advertiser headline that goes on and on for more than sixty characters\nSponsored\nVisit site",
+                allowWeak = false
+            )
+        )
+        // Long text without a line of its own for the label is a caption, not a label.
+        assertFalse(
+            matcher.isAdLabelText(
+                "A very long caption that goes on and on for more than sixty characters, it was sponsored by nobody",
+                allowWeak = true
+            )
+        )
+    }
+
+    @Test
+    fun descriptionsWithOtherSeparators() {
+        assertTrue(matcher.isAdLabelDescription("Sponsored - Pandora - Discover the new collection - play video", allowWeak = false))
+        assertTrue(matcher.isAdLabelDescription("Pandora – Sponsored – 0:20", allowWeak = false))
+        assertTrue(matcher.isAdLabelDescription("Reel by superstore. Sponsored. Learn more", allowWeak = false))
+        assertTrue(matcher.isAdLabelDescription("Ad: Nike Air, the new shoe", allowWeak = true))
+        assertFalse(matcher.isAdLabelDescription("Ad: Nike Air, the new shoe", allowWeak = false))
+        // No separator at all, the label comes first.
+        assertTrue(matcher.isAdLabelDescription("Sponsored Pandora Discover the new collection", allowWeak = false))
+        // Ordinary titles.
+        assertFalse(matcher.isAdLabelDescription("My trip to Spain - 12 minutes - Go to channel - 3 days ago - play video", allowWeak = true))
+        assertFalse(matcher.isAdLabelDescription("Advertising in the 1960s - 9 minutes - play video", allowWeak = true))
+        assertFalse(matcher.isAdLabelDescription("Adding sponsored segments to my videos: a guide", allowWeak = true))
+        // Asked twice: the remembered answer is the same.
+        assertTrue(matcher.isAdLabelDescription("Pandora – Sponsored – 0:20", allowWeak = false))
+        assertFalse(matcher.isAdLabelDescription("Ad: Nike Air, the new shoe", allowWeak = false))
+        assertTrue(matcher.isAdLabelDescription("Ad: Nike Air, the new shoe", allowWeak = true))
+    }
+
+    @Test
+    fun shortAdWordsNeedTheirCapitalLetter() {
+        // Instagram Reels and YouTube print "Ad". A person typing "ad" in a comment is not an ad.
+        assertTrue(matcher.isAdLabelText("Ad", allowWeak = true))
+        assertTrue(matcher.isAdLabelText("AD", allowWeak = true))
+        assertFalse(matcher.isAdLabelText("ad", allowWeak = true))
+        assertFalse(matcher.isAdLabelText("pub", allowWeak = true))
+        assertTrue(matcher.isAdLabelText("Pub", allowWeak = true))
+        assertFalse(matcher.isAdLabelDescription("lol, ad, again", allowWeak = true))
+        // Strong words are unmistakable in any case.
+        assertTrue(matcher.isAdLabelText("sponsored", allowWeak = false))
+        // Languages without capital letters are not affected.
+        assertTrue(matcher.isAdLabelText("إعلان", allowWeak = true))
+        assertTrue(matcher.isAdLabelText("广告", allowWeak = true))
+    }
+
+    @Test
     fun paidPartnershipIsOptional() {
         assertFalse(matcher.isAdLabelText("Paid partnership with nike", allowWeak = false))
         val withPaid = AdTextMatcher(includePaidPartnership = true)

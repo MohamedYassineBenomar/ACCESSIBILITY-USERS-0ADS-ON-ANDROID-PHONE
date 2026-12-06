@@ -38,7 +38,9 @@ data class AdGroup(
 data class AdMemory(
     val rowStarts: Map<Any, Int>,
     val headerId: String?,
-    val headerStart: Int
+    val headerStart: Int,
+    /** The rows that carried the ad label. */
+    val headerKeys: Set<Any> = emptySet()
 )
 
 /**
@@ -80,6 +82,14 @@ object FeedPlanner {
         val size = viewportEnd - viewportStart
         if (size <= 0 || rows.isEmpty()) return emptyList()
         val sorted = rows.sortedBy { it.start }
+        // A row that carried the ad label is in full view without it: the app now shows another
+        // post in that row, and what we remembered is out of date. Android cuts the reported
+        // position of a row off at the edges of the list, so only a row that touches neither
+        // edge is known to be in full view.
+        @Suppress("NAME_SHADOWING")
+        val memory = memory?.takeUnless { m ->
+            sorted.any { it.key in m.headerKeys && !it.hasAdLabel && it.start > viewportStart && it.end < viewportEnd }
+        }
 
         fun rememberedStart(row: Row): Int? {
             val last = memory?.rowStarts?.get(row.key) ?: return null
@@ -154,11 +164,17 @@ object FeedPlanner {
     }
 
     /** Memory to carry over to the next look at the screen. */
-    fun remember(groups: List<AdGroup>): AdMemory? {
+    fun remember(groups: List<AdGroup>, previous: AdMemory? = null): AdMemory? {
         val first = groups.firstOrNull() ?: return null
         val starts = HashMap<Any, Int>()
-        for (group in groups) for (row in group.rows) starts[row.key] = row.start
-        return AdMemory(starts, first.headerId, first.headerStart)
+        val headers = HashSet<Any>()
+        for (group in groups) {
+            for (row in group.rows) starts[row.key] = row.start
+            headers.addAll(group.headerKeys)
+        }
+        // A header that is partly off the screen has lost its label for now, but is still the header.
+        previous?.headerKeys?.filterTo(headers) { it in starts }
+        return AdMemory(starts, first.headerId, first.headerStart, headers)
     }
 
     /** Part of the ad that is visible inside the list. */
