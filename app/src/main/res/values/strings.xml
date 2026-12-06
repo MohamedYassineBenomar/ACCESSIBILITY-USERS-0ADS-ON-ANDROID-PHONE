@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AdFree Access</string>
+    <string name="subtitle">Scroll social media without ads. Big buttons, plain words, made for everyone.</string>
+
+    <!-- Accessibility service, as shown in Android settings -->
+    <string name="service_label">AdFree Access</string>
+    <string name="service_summary">Skips or covers ads in Instagram, Facebook, TikTok, YouTube and more.</string>
+    <string name="service_description">Finds posts marked “Sponsored” or “Ad” in the social media apps you choose, and scrolls past them or covers them with a grey box, so you can scroll without ads. It only looks at the apps you turned on in AdFree Access. Nothing is saved or sent anywhere: this app has no internet access.</string>
+
+    <!-- Status -->
+    <string name="status_on_title">✓ Ads are being removed</string>
+    <string name="status_on_detail">Open Instagram, Facebook, TikTok or another app below. Ads are removed while you scroll.</string>
+    <string name="status_paused_title">Paused</string>
+    <string name="status_paused_detail">Ad removal is paused. Turn on the switch below to start again.</string>
+    <string name="status_off_title">Not turned on yet</string>
+    <string name="status_off_detail">One quick setup step is needed. Android asks for your permission before an app can remove ads for you.</string>
+    <string name="btn_turn_on">Turn on ad removal</string>
+    <string name="setup_steps">1. Tap the blue button above.\n2. Tap “AdFree Access”. It may be under “Downloaded apps” or “Installed apps”.\n3. Turn the switch on, then tap “Allow”.</string>
+    <string name="restricted_help">Is the switch grey, or do you see “Restricted setting”? Tap the button below, tap the ⋮ menu at the top right, choose “Allow restricted settings”, then try again.</string>
+    <string name="btn_app_info">Open app info</string>
+    <string name="switch_enabled">Remove ads now</string>
+
+    <!-- Counter -->
+    <string name="stats_title">Ads removed</string>
+    <string name="stats_today">Today: %1$d</string>
+    <string name="stats_total">In total: %1$d</string>
+    <string name="btn_demo">Try it on a practice feed</string>
+
+    <!-- Mode -->
+    <string name="mode_title">How should ads be removed?</string>
+    <string name="mode_skip">Skip them\nThe feed scrolls past each ad for you.</string>
+    <string name="mode_cover">Cover them\nA grey box hides each ad. Nothing moves by itself.</string>
+
+    <!-- Apps -->
+    <string name="apps_title">Remove ads in these apps</string>
+    <string name="app_not_installed">%1$s (not installed)</string>
+
+    <!-- Options -->
+    <string name="options_title">Options</string>
+    <string name="opt_announce">Show a short “Ad skipped” message (TalkBack reads it aloud)</string>
+    <string name="opt_vibrate">Vibrate when an ad is removed</string>
+    <string name="opt_video">Press “Skip ad” on YouTube videos for me</string>
+    <string name="opt_paid">Also remove “Paid partnership” posts</string>
+    <string name="opt_large_text">Extra large text in this app</string>
+
+    <!-- Extra words -->
+    <string name="words_title">Other ad words</string>
+    <string name="words_desc">If ads in your language are not removed, type the word your app shows on ads (for example “Sponsored”). Separate words with commas.</string>
+    <string name="btn_save_words">Save words</string>
+    <string name="words_saved">Saved</string>
+
+    <!-- Privacy -->
+    <string name="privacy_title">Your privacy</string>
+    <string name="privacy_body">This app has no internet access, so it cannot send anything anywhere. It only looks at the apps you turned on above, and only to find ads. Nothing is stored except your settings and the ad counter.</string>
+    <string name="version">Version %1$s</string>
+    <string name="open_settings_failed">Could not open Settings. Please open Settings, then Accessibility, yourself.</string>
+
+    <!-- Shown before opening Android's accessibility settings -->
+    <string name="disclosure_title">Before you turn it on</string>
+    <string name="disclosure_body">AdFree Access uses Android’s Accessibility permission. With it, the app can see what is on the screen of the apps you choose (like Instagram), so it can find posts marked “Sponsored” and skip or cover them. It can also scroll for you.\n\n• It only looks at the apps you turned on.\n• It does not collect, save or send any personal data.\n• It has no internet access.\n\nOn the next screen, find “AdFree Access”, turn it on and tap “Allow”.</string>
+    <string name="disclosure_ok">Continue</string>
+    <string name="disclosure_cancel">Not now</string>
+
+    <!-- Messages while scrolling -->
+    <string name="toast_ad_skipped">Ad skipped</string>
+    <string name="toast_video_ad_skipped">Video ad skipped</string>
+    <string name="cover_title">Ad hidden</string>
+    <string name="cover_hint">Tap to skip</string>
+    <string name="cover_desc">Ad hidden. Double-tap to skip it.</string>
+    <string name="cover_hint_close">Tap to close</string>
+    <string name="cover_desc_close">Ad hidden. Double-tap to close it.</string>
+
+    <!-- Quick settings tile -->
+    <string name="tile_label">Remove ads</string>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_setup">Tap to set up</string>
+
+    <!-- Practice feed -->
+    <string name="demo_title">Practice feed</string>
+    <string name="demo_intro">A pretend feed. Scroll down slowly. Posts marked “Sponsored” are ads: they should be skipped or covered.</string>
+    <string name="demo_service_off">Ad removal is not turned on yet. Go back and tap “Turn on ad removal” first.</string>
+    <string name="demo_sponsored">Sponsored</string>
+    <string name="demo_post_number">Post %1$d</string>
+    <string name="demo_post_caption">A friendly post from %1$s.</string>
+    <string name="demo_ad_photo" formatted="false">BUY NOW!\n50% OFF</string>
+    <string name="demo_ad_caption">Limited offer! Sneakers at half price, today only!</string>
+</resources>

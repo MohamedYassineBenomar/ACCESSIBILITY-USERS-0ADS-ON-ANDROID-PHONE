@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme: white text on black for maximum contrast. -->
+    <color name="bg">#000000</color>
+    <color name="surface">#15171C</color>
+    <color name="card_stroke">#9AA0A6</color>
+    <color name="divider">#2D2F33</color>
+    <color name="text">#FFFFFF</color>
+    <color name="text_secondary">#E3E3E3</color>
+    <color name="accent">#8AB4F8</color>
+    <color name="on_accent">#000000</color>
+    <color name="ripple">#338AB4F8</color>
+    <color name="status_on">#6DD58C</color>
+    <color name="status_off">#F2B8B5</color>
+    <color name="status_paused">#FFB868</color>
+</resources>

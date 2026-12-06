@@ -1,0 +1,152 @@
+package com.adfreeaccess.app.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FeedPlannerTest {
+    // A list that fills the screen from y=0 to y=2000.
+    private val top = 0
+    private val bottom = 2000
+
+    private fun row(key: String, start: Int, end: Int, label: Boolean = false, id: String? = null) =
+        Row(key, id, start, end, label)
+
+    @Test
+    fun wholePostPerRow() {
+        val rows = listOf(
+            row("p1", 0, 700),
+            row("ad", 700, 1400, label = true),
+            row("p2", 1400, 2000)
+        )
+        val groups = FeedPlanner.groupAds(rows, top, bottom)
+        assertEquals(1, groups.size)
+        val ad = groups[0]
+        assertEquals(listOf("ad"), ad.rows.map { it.key })
+        assertEquals(1400, ad.nextStart)
+        assertTrue(FeedPlanner.shouldSkip(ad, top, bottom))
+        assertEquals(1400, FeedPlanner.skipDistance(ad, top, bottom))
+    }
+
+    @Test
+    fun waitUntilTheAdMovesUp() {
+        val rows = listOf(row("p1", 0, 1500), row("ad", 1500, 2000, label = true))
+        val ad = FeedPlanner.groupAds(rows, top, bottom).single()
+        assertFalse(FeedPlanner.shouldSkip(ad, top, bottom))
+    }
+
+    @Test
+    fun postSplitOverSeveralRows() {
+        // Instagram style: header, photo, buttons and caption are separate rows.
+        val rows = listOf(
+            row("caption0", 0, 200, id = "caption"),
+            row("header1", 200, 330, label = true, id = "header"),
+            row("photo1", 330, 1500, id = "photo"),
+            row("buttons1", 1500, 1640, id = "buttons"),
+            row("caption1", 1640, 1800, id = "caption"),
+            row("header2", 1800, 1930, id = "header"),
+            row("photo2", 1930, 2000, id = "photo")
+        )
+        val ad = FeedPlanner.groupAds(rows, top, bottom).single()
+        assertEquals(listOf("header1", "photo1", "buttons1", "caption1"), ad.rows.map { it.key })
+        assertEquals(1800, ad.nextStart)
+        assertEquals(listOf<Any>("header1"), ad.headerKeys)
+        assertEquals(1800, FeedPlanner.skipDistance(ad, top, bottom))
+    }
+
+    @Test
+    fun adIsFollowedAfterItsLabelScrollsAway() {
+        val first = FeedPlanner.groupAds(
+            listOf(
+                row("p0", 0, 200, id = "caption"),
+                row("header1", 200, 330, label = true, id = "header"),
+                row("photo1", 330, 1500, id = "photo"),
+                row("buttons1", 1500, 1640, id = "buttons"),
+                row("caption1", 1640, 1800, id = "caption"),
+                row("header2", 1800, 1930, id = "header")
+            ),
+            top, bottom
+        )
+        val memory = FeedPlanner.remember(first)!!
+
+        // The user scrolled 400px: the header with the label is gone, the photo is still there.
+        val later = FeedPlanner.groupAds(
+            listOf(
+                row("photo1", 0, 1100, id = "photo"),
+                row("buttons1", 1100, 1240, id = "buttons"),
+                row("caption1", 1240, 1400, id = "caption"),
+                row("header2", 1400, 1530, id = "header"),
+                row("photo2", 1530, 2000, id = "photo")
+            ),
+            top, bottom, memory
+        )
+        val ad = later.single()
+        assertEquals(listOf("photo1", "buttons1", "caption1"), ad.rows.map { it.key })
+        assertTrue(ad.headerKeys.isEmpty())
+        assertEquals(-200, ad.headerStart)
+        assertEquals(1400, FeedPlanner.skipDistance(ad, top, bottom))
+    }
+
+    @Test
+    fun recycledRowIsNotMistakenForTheAd() {
+        val memory = AdMemory(mapOf("view7" to 100), "header", 100)
+        // The same view now shows another post near the bottom of the screen.
+        val groups = FeedPlanner.groupAds(listOf(row("view7", 1900, 2000)), top, bottom, memory)
+        assertTrue(groups.isEmpty())
+    }
+
+    @Test
+    fun adLongerThanTheScreenIsSkippedPageByPage() {
+        val rows = listOf(
+            row("p1", 0, 600),
+            row("header", 600, 730, label = true, id = "header"),
+            row("photo", 730, 2000, id = "photo")
+        )
+        val ad = FeedPlanner.groupAds(rows, top, bottom).single()
+        assertNull(ad.nextStart)
+        assertTrue(FeedPlanner.shouldSkip(ad, top, bottom))
+        assertEquals((2000 * FeedPlanner.PAGE_FRACTION).toInt(), FeedPlanner.skipDistance(ad, top, bottom))
+    }
+
+    @Test
+    fun adsBackToBackAreSkippedTogether() {
+        val rows = listOf(
+            row("ad1", 0, 700, label = true),
+            row("ad2", 700, 1400, label = true),
+            row("p", 1400, 2000)
+        )
+        val ad = FeedPlanner.groupAds(rows, top, bottom).single()
+        assertEquals(listOf<Any>("ad1", "ad2"), ad.headerKeys)
+        assertEquals(1400, FeedPlanner.skipDistance(ad, top, bottom))
+    }
+
+    @Test
+    fun wrongGuessCannotHideMoreThanAboutOneAndAHalfScreens() {
+        // The ad header has an id no other row shares, so the end of the ad is unknown.
+        val memory = AdMemory(mapOf("a" to 0, "b" to 1000), "unique_ad_header", -2000)
+        val rows = listOf(
+            row("a", -1000, 0, id = "x"),
+            row("b", 0, 900, id = "x"),
+            row("c", 900, 2000, id = "x")
+        )
+        // headerStart is now -3000, so nothing below -3000 + 1.6 * 2000 = 200 belongs to the ad.
+        val ad = FeedPlanner.groupAds(rows, top, bottom, memory).single()
+        assertEquals(listOf("a", "b"), ad.rows.map { it.key })
+    }
+
+    @Test
+    fun storiesScrollSideways() {
+        val rows = listOf(row("story", 0, 1080, label = true))
+        val ad = FeedPlanner.groupAds(rows, 0, 1080, horizontal = true).single()
+        assertTrue(FeedPlanner.shouldSkip(ad, 0, 1080, horizontal = true))
+    }
+
+    @Test
+    fun peekingAdIsIgnored() {
+        val rows = listOf(row("p", 0, 1950), row("ad", 1950, 2000, label = true))
+        val ad = FeedPlanner.groupAds(rows, top, bottom).single()
+        assertFalse(FeedPlanner.shouldSkip(ad, top, bottom))
+    }
+}

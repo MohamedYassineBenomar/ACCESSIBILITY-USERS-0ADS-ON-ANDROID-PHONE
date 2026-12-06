@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the listed social media apps are watched (the list is narrowed further at run time
+  to the apps the user switched on). No key presses, no other apps.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/service_description"
+    android:isAccessibilityTool="true"
+    android:notificationTimeout="100"
+    android:packageNames="com.adfreeaccess.app,com.instagram.android,com.instagram.lite,com.facebook.katana,com.facebook.lite,com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.zhiliaoapp.musically.go,com.google.android.youtube,com.google.android.apps.youtube.music,com.instagram.barcelona,com.twitter.android,com.snapchat.android,com.reddit.frontpage,com.linkedin.android,com.pinterest"
+    android:settingsActivity="com.adfreeaccess.app.MainActivity"
+    android:summary="@string/service_summary" />
