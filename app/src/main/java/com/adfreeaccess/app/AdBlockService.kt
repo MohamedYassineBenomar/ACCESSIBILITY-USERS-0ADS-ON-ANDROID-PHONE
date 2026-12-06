@@ -68,9 +68,8 @@ class AdBlockService : AccessibilityService(),
 
     @Volatile private var config: Config? = null
     @Volatile private var matcher = AdTextMatcher()
-    @Volatile private var demoInFront = false
     @Volatile private var lastBackwardScrollAt = 0L
-    private val demoActivityName = DemoFeedActivity::class.java.name
+    @Volatile private var lastScrollAt = 0L
 
     // ---- State below is only touched on the worker thread ----
     private var scanQueued = false
@@ -133,20 +132,16 @@ class AdBlockService : AccessibilityService(),
         val cfg = config ?: return
         if (event == null) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg == packageName) {
-            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-                val cls = event.className?.toString().orEmpty()
-                if (cls.endsWith("Activity")) demoInFront = cls == demoActivityName
+        // Our own package only matters for the practice feed; runScan() checks for it.
+        if (pkg != packageName && pkg !in cfg.enabledPackages) return
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+            val now = SystemClock.uptimeMillis()
+            lastScrollAt = now
+            // -1 means "unknown", so only a clear upward move counts.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && event.scrollDeltaY < -BACKWARD_MIN_DELTA) {
+                // The user is going back up. Do not push them down again; cover ads instead.
+                lastBackwardScrollAt = now
             }
-            if (!demoInFront) return
-        } else if (pkg !in cfg.enabledPackages) {
-            return
-        }
-        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && event.scrollDeltaY < 0
-        ) {
-            // The user is going back up. Do not push them down again; cover ads instead.
-            lastBackwardScrollAt = SystemClock.uptimeMillis()
         }
         if (!cfg.enabled) return
         worker.post(requestScanRunnable)
@@ -213,7 +208,8 @@ class AdBlockService : AccessibilityService(),
             return
         }
         val pkg = NodeTools.safe { root.packageName }?.toString()
-        val isDemo = pkg == packageName && demoInFront
+        val isDemo = pkg == packageName &&
+            NodeTools.safe { root.findAccessibilityNodeInfosByViewId(DEMO_LIST_ID) }?.isNotEmpty() == true
         if (pkg == null || (!isDemo && pkg !in cfg.enabledPackages)) {
             reset()
             return
@@ -240,6 +236,13 @@ class AdBlockService : AccessibilityService(),
             now - lastBackwardScrollAt > BACKWARD_GRACE_MS
         if (skipAllowed) {
             val target = found.firstOrNull { it.wantsSkip }
+            val stillMoving = SCROLL_IDLE_MS - (now - lastScrollAt)
+            if (target != null && stillMoving > 0) {
+                // Wait until the list stops moving (finger lifted, fling over) before skipping.
+                hideOverlays()
+                scanAfter(stillMoving + 10)
+                return
+            }
             if (target != null && skip(target, now, automatic = true)) return
             // Ads in a list are skipped once they move up; until then nothing is shown.
             // Ads outside a list (stories and similar) are covered.
@@ -425,7 +428,7 @@ class AdBlockService : AccessibilityService(),
                     viewport.left + viewport.width() * 0.8f,
                     viewport.left + viewport.width() * 0.2f,
                     viewport.exactCenterY()
-                ) { ok -> if (!ok) scrollForward(container) }
+                ) { result -> if (result == GestureHelper.Result.REJECTED) scrollForward(container) }
             }
             return GestureHelper.SWIPE_MS
         }
@@ -440,7 +443,11 @@ class AdBlockService : AccessibilityService(),
         if (travel <= slop + 4) return -1
         val x = viewport.exactCenterX()
         later(delay) {
-            gestures.dragVertical(x, bottomSafe, bottomSafe - travel) { ok -> if (!ok) scrollForward(container) }
+            gestures.dragVertical(x, bottomSafe, bottomSafe - travel) { result ->
+                // REJECTED: gestures are not possible here, use the scroll action instead.
+                // CANCELLED: the user touched the screen; leave the list where they put it.
+                if (result == GestureHelper.Result.REJECTED) scrollForward(container)
+            }
         }
         return GestureHelper.dragDuration(travel, density)
     }
@@ -563,10 +570,13 @@ class AdBlockService : AccessibilityService(),
 
     private companion object {
         const val TAG = "AdFreeAccess"
+        const val DEMO_LIST_ID = "com.adfreeaccess.app:id/demo_list"
         const val SKIP_INTERVAL_MS = 140L
         const val COVER_INTERVAL_MS = 70L
         const val MIN_DELAY_MS = 16L
         const val BACKWARD_GRACE_MS = 2000L
+        const val BACKWARD_MIN_DELTA = 8
+        const val SCROLL_IDLE_MS = 220L
         const val LOOP_WINDOW_MS = 8000L
         const val LOOP_MAX_ACTIONS = 6
         const val LOOP_PAUSE_MS = 15000L

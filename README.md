@@ -10,6 +10,12 @@ to tap by mistake. AdFree Access removes them while you scroll, so everyone gets
 Get the latest APK from the [Releases page](../../releases/latest), open it on your phone and install it.
 (You may need to allow "Install unknown apps" for your browser or file manager.)
 
+## Screenshots
+
+| Settings | Skip mode: the ad is skipped and the feed stops at the next post | Cover mode: the ad is hidden, tap to skip |
+|---|---|---|
+| <img src="docs/settings.png" width="220"> | <img src="docs/skip-mode.png" width="420"> | <img src="docs/cover-mode.png" width="420"> |
+
 ## What it does
 
 * Finds posts labelled **Sponsored**, **Ad**, **Promoted**, **Sponsorisé**, **مُموَّل**, **Publicidad**,

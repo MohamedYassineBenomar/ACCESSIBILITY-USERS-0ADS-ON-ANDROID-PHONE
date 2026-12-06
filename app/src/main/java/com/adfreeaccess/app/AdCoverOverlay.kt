@@ -111,7 +111,7 @@ internal class AdCoverOverlay(
 
         init {
             background = GradientDrawable().apply {
-                setColor(0xF2202124.toInt())
+                setColor(0xFF202124.toInt())
                 cornerRadius = 12 * density
                 setStroke((2 * density).toInt(), 0xFF8E918F.toInt())
             }

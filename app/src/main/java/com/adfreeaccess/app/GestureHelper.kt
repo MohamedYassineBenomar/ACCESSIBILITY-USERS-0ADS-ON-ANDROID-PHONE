@@ -19,16 +19,16 @@ internal class GestureHelper(
      * before lifting it, so the list stops exactly there instead of flinging further.
      * Returns the time the whole gesture takes.
      */
-    fun dragVertical(x: Float, fromY: Float, toY: Float, done: (Boolean) -> Unit): Long {
+    fun dragVertical(x: Float, fromY: Float, toY: Float, done: (Result) -> Unit): Long {
         val duration = moveTime(abs(fromY - toY), density)
         val move = Path().apply {
             moveTo(x, fromY)
             lineTo(x, toY)
         }
         val stroke = StrokeDescription(move, 0, duration, true)
-        dispatch(GestureDescription.Builder().addStroke(stroke).build()) { ok ->
-            if (!ok) {
-                done(false)
+        dispatch(GestureDescription.Builder().addStroke(stroke).build()) { result ->
+            if (result != Result.DONE) {
+                done(result)
                 return@dispatch
             }
             val hold = Path().apply {
@@ -42,7 +42,7 @@ internal class GestureHelper(
     }
 
     /** A quick swipe from right to left, like moving to the next story. */
-    fun swipeLeft(fromX: Float, toX: Float, y: Float, done: (Boolean) -> Unit): Long {
+    fun swipeLeft(fromX: Float, toX: Float, y: Float, done: (Result) -> Unit): Long {
         val path = Path().apply {
             moveTo(fromX, y)
             lineTo(toX, y)
@@ -52,23 +52,26 @@ internal class GestureHelper(
     }
 
     /** A single tap. */
-    fun tap(x: Float, y: Float, done: (Boolean) -> Unit): Long {
+    fun tap(x: Float, y: Float, done: (Result) -> Unit): Long {
         val path = Path().apply { moveTo(x, y) }
         dispatch(GestureDescription.Builder().addStroke(StrokeDescription(path, 0, TAP_MS)).build(), done)
         return TAP_MS
     }
 
-    private fun dispatch(gesture: GestureDescription, done: (Boolean) -> Unit) {
+    private fun dispatch(gesture: GestureDescription, done: (Result) -> Unit) {
         val accepted = try {
             service.dispatchGesture(gesture, object : AccessibilityService.GestureResultCallback() {
-                override fun onCompleted(gestureDescription: GestureDescription?) = done(true)
-                override fun onCancelled(gestureDescription: GestureDescription?) = done(false)
+                override fun onCompleted(gestureDescription: GestureDescription?) = done(Result.DONE)
+                override fun onCancelled(gestureDescription: GestureDescription?) = done(Result.CANCELLED)
             }, handler)
         } catch (e: RuntimeException) {
             false
         }
-        if (!accepted) handler.post { done(false) }
+        if (!accepted) handler.post { done(Result.REJECTED) }
     }
+
+    /** DONE: finished. CANCELLED: interrupted, usually by the user's own finger. REJECTED: not allowed here. */
+    enum class Result { DONE, CANCELLED, REJECTED }
 
     companion object {
         const val HOLD_MS = 150L
