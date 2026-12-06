@@ -7,8 +7,9 @@ to tap by mistake. AdFree Access removes them while you scroll, so everyone gets
 
 ## Download
 
-Get the latest APK from the [Releases page](../../releases/latest), open it on your phone and install it.
-(You may need to allow "Install unknown apps" for your browser or file manager.)
+**[⬇ Download AdFreeAccess-1.0.0.apk](https://github.com/MohamedYassineBenomar/ACCESSIBILITY-USERS-0ADS-ON-ANDROID-PHONE/raw/ccr-e0cd5934-asrbsy/release/AdFreeAccess-1.0.0.apk)**
+(92 KB, Android 8.0 or newer). Open the link on your phone, then open the downloaded file and tap **Install**.
+You may need to allow "Install unknown apps" for your browser. Step-by-step help: [release/README.md](release/README.md).
 
 ## Screenshots
 
